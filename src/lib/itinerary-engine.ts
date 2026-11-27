@@ -40,6 +40,7 @@ function evaluate(
     Boolean(route.toiletId) !== Boolean(request.requireToilet)
   )
     return "no-route";
+  if (!legs.every((leg) => leg !== undefined)) return "missing-evidence";
   const datedSources = new Set(
     snapshot.sources
       .filter((s) => s.appliesOn === operatingDate)
@@ -53,11 +54,11 @@ function evaluate(
           snapshot.places.find((p) => p.id === id)?.sourceId ?? "",
         ),
     ) ||
-    legs.some((leg) => !leg || !datedSources.has(leg.sourceId))
+    legs.some((leg) => !datedSources.has(leg.sourceId))
   )
     return "missing-evidence";
   if (
-    legs.some((l) => !l || !validAmount(l.minutes) || !validAmount(l.costWon))
+    legs.some((l) => !validAmount(l.minutes) || !validAmount(l.costWon))
   )
     return "missing-evidence";
 
@@ -66,7 +67,6 @@ function evaluate(
   let latest = Date.parse(request.arriveBy);
   let limitingCondition: Conflict = "deadline";
   for (const leg of [...legs].reverse()) {
-    if (!leg) return "no-route";
     latest -= leg.minutes! * minute;
     if (leg.kind === "ride") {
       const stop = snapshot.places.find((p) => p.id === leg.from);
@@ -124,7 +124,6 @@ function evaluate(
     });
   }
   for (const leg of legs) {
-    if (!leg) return "no-route";
     const place = snapshot.places.find((p) => p.id === leg.from);
     if (!place) return "no-route";
     if (place.id === route.mealId || place.id === route.toiletId) {
@@ -180,7 +179,6 @@ function evaluate(
     0,
   );
   if (totalCostWon > request.budgetWon) return "budget";
-  if (time > Date.parse(request.arriveBy)) return "deadline";
   const walkingMinutes = segments.reduce(
     (sum, s) =>
       sum + (s.kind === "walk" || s.kind === "stroll" ? s.minutes : 0),
@@ -237,7 +235,8 @@ function calculate(
   ];
   const conflicts = new Set<Conflict>();
   const ranked: { candidate: Candidate; score: number }[] = [];
-  const oldMeal = selected?.segments.find((s) => s.kind === "meal");
+  const previousSegments = selected?.segments ?? [];
+  const oldMeal = previousSegments.find((s) => s.kind === "meal");
   for (const route of snapshot.routes) {
     const operatingDate = snapshot.sources.find(
       (s) => s.id === route.sourceId,
@@ -272,10 +271,10 @@ function calculate(
         (id) => !candidate.segments.some((s) => s.from === id || s.to === id),
       ) ||
       completed.some((id) => {
-        const index = selected?.segments.findIndex((s) => s.id === id) ?? -1;
+        const index = previousSegments.findIndex((s) => s.id === id);
         return (
           index < 0 ||
-          selected!.segments.slice(0, index + 1).some((before, i) => {
+          previousSegments.slice(0, index + 1).some((before, i) => {
             const after = candidate.segments[i];
             return (
               !after ||
@@ -321,7 +320,6 @@ function calculate(
       return {
         candidate,
         score,
-        stroll,
         votes: Number(stroll) + Number(shortWalk),
         originalIndex,
       };
@@ -339,7 +337,9 @@ function calculate(
     personalized.forEach((row, index) => {
       ranked[index] = row;
       if (row.originalIndex > index) {
-        row.candidate.feedbackReason = row.stroll ? "stroll" : "long_walk";
+        // Shortest walks already lead their taste group unless today's explicit
+        // walking preference fixes the order. Only a stroll vote can promote.
+        row.candidate.feedbackReason = "stroll";
       }
     });
   }

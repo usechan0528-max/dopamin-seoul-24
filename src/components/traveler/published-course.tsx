@@ -5,15 +5,16 @@ import type { PlanRequest, PlanResult } from "@/types/itinerary";
 import { translate, type Label, type Locale } from "./labels";
 import styles from "./traveler.module.css";
 import { CourseMap } from "./course-map";
+import { loadJamsilLastTrain } from "@/services/jamsil-last-train";
 import { NightEntrances } from "./night-entrances";
 
-export function PublishedCourse({ locale, request, evidence, expanded = false }: {
-  locale: Locale; expanded?: boolean; request?: PlanRequest; evidence?: PlanResult["courseEvidence"];
+export function PublishedCourse({ locale, request, evidence, serviceDate, expanded = false }: {
+  locale: Locale; expanded?: boolean; serviceDate?: string; request?: PlanRequest; evidence?: PlanResult["courseEvidence"];
 }) {
   if (request && (request.startPlaceId !== course.startPlaceId || request.destinationId !== course.destinationId))
     return null;
   const t = (key: Label) => translate(locale, key);
-  const transit = evidence?.transit ?? (request ? undefined : seongsuConnection);
+  const transit = evidence?.transit ?? (serviceDate ? loadJamsilLastTrain(serviceDate) : request ? undefined : seongsuConnection);
   return (
     <details key={request ? "matched" : "browse"} open={request || expanded ? true : undefined}
       className={styles.pastVisits} data-testid="seongsu-jamsil">

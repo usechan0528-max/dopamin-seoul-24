@@ -58,8 +58,6 @@
     ".next-e2e/3157/dev/types/**/*.ts",
     ".next-e2e/3184/types/**/*.ts",
     ".next-e2e/3184/dev/types/**/*.ts",
-    ".next-e2e/personas/types/**/*.ts",
-    ".next-e2e/personas/dev/types/**/*.ts",
     ".next-e2e/3171/types/**/*.ts",
     ".next-e2e/3171/dev/types/**/*.ts",
     ".next-e2e/3129/types/**/*.ts",
@@ -67,7 +65,13 @@
     ".next-e2e/kakao-local/types/**/*.ts",
     ".next-e2e/kakao-local/dev/types/**/*.ts",
     ".next-e2e/3185/types/**/*.ts",
-    ".next-e2e/3185/dev/types/**/*.ts"
+    ".next-e2e/3185/dev/types/**/*.ts",
+    ".next-e2e/3183/types/**/*.ts",
+    ".next-e2e/3183/dev/types/**/*.ts",
+    ".next-e2e/3187/types/**/*.ts",
+    ".next-e2e/3187/dev/types/**/*.ts",
+    ".next-e2e/3188/types/**/*.ts",
+    ".next-e2e/3188/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

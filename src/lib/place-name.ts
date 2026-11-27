@@ -24,3 +24,10 @@ const names: Record<string, Record<Exclude<Locale, "ko">, string>> = {
 export function placeName(locale: Locale, id: string, original?: string) {
   return (locale !== "ko" && names[id]?.[locale]) || original || id;
 }
+
+export function matchesPlaceName(place: { id: string; name: string }, supplied: string) {
+  const normalize = (text: string) => text.normalize("NFKC").trim().toLowerCase();
+  const target = normalize(supplied);
+  return [place.id, place.name, ...Object.values(names[place.id] ?? {})]
+    .some(name => normalize(name) === target);
+}

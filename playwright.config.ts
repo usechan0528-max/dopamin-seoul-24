@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PLAYWRIGHT_PORT || 3119);
 const workerPort = Number(process.env.PLAYWRIGHT_WORKER_PORT || 8791);
+const dbDirectory = `.wrangler/e2e/${workerPort}`;
 const baseURL = `http://127.0.0.1:${port}`;
 const workerOrigin = `http://127.0.0.1:${workerPort}`;
 
@@ -16,7 +17,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `npm run api:test-server -- --port ${workerPort}`,
+      command: `npx --no-install wrangler d1 migrations apply DB --local --persist-to ${dbDirectory} && npx --no-install wrangler dev --persist-to ${dbDirectory} --port ${workerPort}`,
       url: workerOrigin + "/api/health",
       timeout: 120000,
       reuseExistingServer: !process.env.CI,

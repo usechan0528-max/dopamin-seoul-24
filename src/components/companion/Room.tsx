@@ -213,7 +213,7 @@ export function Room({
             <p>
               {seoulTime(meal.startAt, language)} –{" "}
               {seoulTime(meal.endAt, language)} ·{" "}
-              {meal.costWon.toLocaleString(language)} {t("원")}
+              {meal.costWon == null ? t("비용 미확인") : meal.costWon.toLocaleString(language) + " " + t("원")}
             </p>
           )}
           <p role="status">{t(status)}</p>

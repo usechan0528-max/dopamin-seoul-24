@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Miniflare } from "miniflare";
-import type { PrivatePlan } from "../src/types/private-plan";
+import type { PrivatePlan, SavedCourse } from "../src/types/private-plan";
 import type { Env } from "../worker/env";
 import { feedbackRoutes, readFeedbackSignals } from "../worker/feedback";
 import { planRoutes } from "../worker/plans";
@@ -54,6 +54,23 @@ describe("Cloudflare D1 private plans and visit feedback", () => {
     if (!response) throw new Error("Expected matched route");
     return { status: response.status, data: (await response.json()) as T };
   }
+
+  it("preserves the dated public course privately and replays a save across midnight", async () => {
+    const input = {
+      requestId: crypto.randomUUID(), courseId: "seongsu-jamsil-2026-11-28",
+      seoulDate: "2026-11-28", mealTime: "23:30", mealMinutes: 60,
+    };
+    const created = await call<SavedCourse>("", owner, input);
+    expect(created.status).toBe(200);
+    expect(created.data.meal).toMatchObject({
+      to: "neungdong-minari-seongsu", startAt: "2026-11-28T23:30:00+09:00", costWon: null,
+    });
+    expect(Date.parse(created.data.meal.endAt)).toBe(Date.parse("2026-11-29T00:30:00+09:00"));
+    expect(await call("", owner, input)).toEqual(created);
+    expect(await call("/" + created.data.id, owner)).toEqual(created);
+    expect((await call("/" + created.data.id, visitor)).status).toBe(404);
+    expect((await call("", owner, { ...input, requestId: crypto.randomUUID(), mealTime: "24:30" })).status).toBe(400);
+  });
 
   it("atomically replays writes, keeps private versions and refuses simultaneous stale writes", async () => {
     const input = {

@@ -99,14 +99,19 @@ it.each([undefined, "course-snapshot"])("publishes only the selected meal from s
       ).value.id,
     ).toBe(listingId);
     const open = (await call(guest, "listings")).value[0];
-    expect(open.segment).toEqual({
-      ...(snapshotId ? { snapshotId } : {}),
+    const publicSegment = {
       id: "meal",
       kind: "meal",
       placeId: meal.to,
       startAt: meal.startAt,
       endAt: meal.endAt,
       costWon: 1000,
+    };
+    expect(open.segment).toEqual(publicSegment);
+    const storedSegment = sql.prepare("SELECT shared_segment FROM companion_listings WHERE id=?").get(listingId) as {shared_segment: string};
+    expect(JSON.parse(storedSegment.shared_segment)).toEqual({
+      ...publicSegment,
+      ...(snapshotId ? { snapshotId } : {}),
     });
     const apply = "listings/" + listingId + "/applications";
     expect((await call(owner, apply, {})).status).toBe(403);
@@ -120,6 +125,7 @@ it.each([undefined, "course-snapshot"])("publishes only the selected meal from s
       (await call(owner, "applications/" + rejected + "/approval", {})).status,
     ).toBe(409);
     const messages = "rooms/" + room + "/messages";
+    expect((await call(guest, messages)).value.room.shared_segment).toEqual(JSON.parse(storedSegment.shared_segment));
     expect((await call(other, messages)).status).toBe(403);
     const draft = {
       requestId: crypto.randomUUID(),

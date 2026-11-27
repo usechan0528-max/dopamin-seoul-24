@@ -25,7 +25,7 @@ export interface SharedMeal {
   placeId: string;
   startAt: string;
   endAt: string;
-  costWon: number;
+  costWon: number | null;
 }
 
 export interface Listing {

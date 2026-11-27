@@ -9,6 +9,10 @@ export const languageNames = [
 ];
 
 const copy = {
+  mealStart: ["식사 시작 시각", "Meal start time", "食事開始時刻", "用餐开始时间", "用餐開始時間"],
+  mealDuration: ["식사 시간(분)", "Meal duration (minutes)", "食事時間（分）", "用餐时长（分钟）", "用餐時長（分鐘）"],
+  unknownCost: ["비용 미확인", "Cost unconfirmed", "費用未確認", "费用待确认", "費用待確認"],
+  openRealCourse: ["성수 → 잠실 코스 보기", "View the Seongsu to Jamsil route", "聖水 → 蚕室のコースを見る", "查看圣水至蚕室路线", "查看聖水至蠶室路線"],
   orderDeadline: ["마지막 주문", "Last food order", "最終注文", "最后点餐", "最後點餐"],
   exitDeadline: ["퇴점 시각", "Leave by", "退店時刻", "离店时间", "離店時間"],
   unknownTime: ["미확인", "Unconfirmed", "未確認", "待确认", "待確認"],

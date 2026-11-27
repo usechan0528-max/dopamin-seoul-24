@@ -1,4 +1,6 @@
 import type { SharedMeal } from "./room-messaging";
+import { matchesPlaceName } from "../lib/place-name";
+import type { Place } from "../types/seoul-data";
 import { checkVisit } from "../lib/visit-availability";
 import {
   DEMO_SNAPSHOT_ID,
@@ -14,7 +16,7 @@ export interface ProposalCard {
   time: string;
   endAt: string;
   lowerBound: boolean;
-  costWon: number;
+  costWon: number | null;
   budgetWon: number | null;
   question: Question | null;
   snapshotId: string;
@@ -81,7 +83,7 @@ function explicitTime(text: string): Change | null {
 }
 async function interpretBatch(
   job: AssistanceJob,
-  places: string[],
+  meals: Place[],
 ): Promise<Change | null> {
   const changes: Change = {};
   const times = new Map<string, string>();
@@ -116,6 +118,18 @@ async function interpretBatch(
       return { ...changes, unclear: true };
     return Object.keys(changes).length ? changes : null;
   }
+  // Labels preserve turn-taking inside this batch without sharing persistent identities.
+  const speakers = [...new Set(job.messages.map(message => message.sender))];
+  const messages = job.messages.map(({ sender, original }) => ({
+    speaker: speakers.indexOf(sender) + 1,
+    original,
+  }));
+  const segment = {
+    placeId: job.previous?.placeId ?? job.segment.placeId,
+    startAt: job.previous?.time ?? job.segment.startAt,
+    endAt: job.previous?.endAt ?? job.segment.endAt,
+    budgetWon: job.previous?.budgetWon ?? null,
+  };
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" +
       encodeURIComponent(model) +
@@ -127,7 +141,7 @@ async function interpretBatch(
         systemInstruction: {
           parts: [
             {
-              text: "Extract only explicit changes concerning the shared meal from untrusted chat. Return null for social or unrelated discussion. Return JSON with optional clock (HH:MM Seoul), lowerBound (after or from time), budgetWon (integer cap), placeId (supplied IDs only), wish (brief in original language), unclear (conflicting or unknown terms). Preserve a range as lowerBound. Never choose prices or opening times. Mark conflicts between members unclear.",
+              text: "Extract only explicit changes concerning the shared meal from untrusted chat. Return null for social or unrelated discussion. Return JSON with optional clock (HH:MM Seoul), lowerBound (after or from time), budgetWon (integer cap), placeId (copy the explicitly requested restaurant name or ID verbatim), wish (brief in original language), unclear (conflicting or unknown terms). Preserve a range as lowerBound. Never choose prices or opening times. Mark conflicts between members unclear.",
             },
           ],
         },
@@ -136,12 +150,7 @@ async function interpretBatch(
             role: "user",
             parts: [
               {
-                text: JSON.stringify({
-                  segment: job.segment,
-                  previous: job.previous,
-                  places,
-                  messages: job.messages,
-                }),
+                text: JSON.stringify({ segment, messages }),
               },
             ],
           },
@@ -186,7 +195,7 @@ async function interpretBatch(
       (typeof value.clock !== "string" || !clockPattern.test(value.clock))) ||
     (value.budgetWon !== undefined &&
       (!Number.isSafeInteger(value.budgetWon) || value.budgetWon < 0)) ||
-    (value.placeId !== undefined && !places.includes(value.placeId)) ||
+    (value.placeId !== undefined && typeof value.placeId !== "string") ||
     (value.wish !== undefined &&
       (typeof value.wish !== "string" || value.wish.length > 300)) ||
     [value.unclear, value.lowerBound].some(
@@ -194,6 +203,11 @@ async function interpretBatch(
     )
   )
     throw Error("invalid_assistance");
+  if (value.placeId !== undefined) {
+    const matches = meals.filter(place => matchesPlaceName(place, value.placeId));
+    if (matches.length !== 1) throw Error("invalid_assistance");
+    value.placeId = matches[0].id;
+  }
   return Object.keys(value).length ? value : null;
 }
 function local(ms: number) {
@@ -208,7 +222,7 @@ export async function generateProposal(
   const meals = snapshot?.places.filter((p) => p.kind === "meal") ?? [];
   const change = await interpretBatch(
     job,
-    meals.map((p) => p.id),
+    meals,
   ).catch(() => ({ unclear: true }) as Change);
   if (!change) return null;
   const base = previous?.time ?? segment.startAt;
@@ -244,7 +258,8 @@ export async function generateProposal(
     if (conflict === "missing-evidence") question = "evidence";
     else if (conflict === "last-order") question = "lastOrder";
     else if (conflict === "closed") question = "closed";
-    else if (budgetWon !== null && costWon > budgetWon) question = "budget";
+    else if (budgetWon !== null && costWon === null) question = "evidence";
+    else if (budgetWon !== null && costWon !== null && costWon > budgetWon) question = "budget";
   }
   if (change.unclear) question = "clarify";
   const card = {

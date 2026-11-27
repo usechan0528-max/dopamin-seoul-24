@@ -286,7 +286,7 @@ describe("TC-SES & TC-SEC: 익명 세션, 공통 라우팅, 보안 점검", () =
         brokenEnv,
       );
       expect(failed.status).toBe(503);
-      expect(failed.headers.get("Cache-Control")).toBe("no-store");
+      expect(failed.headers.get("Cache-Control")).toBe("private, no-store");
       expect(await failed.json()).toEqual({ code: "service_unavailable" });
     } finally {
       close();

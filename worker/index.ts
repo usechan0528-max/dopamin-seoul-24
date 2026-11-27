@@ -46,17 +46,19 @@ async function dispatch(request: Request, env: Env) {
   );
 }
 
+const cacheControl = "private, no-store";
+
 const worker = {
   async fetch(request: Request, env: Env) {
     try {
       const response = await dispatch(request, env);
       if (response.status !== 101)
-        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Cache-Control", cacheControl);
       return response;
     } catch {
       return Response.json(
         { code: "service_unavailable" },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
+        { status: 503, headers: { "Cache-Control": cacheControl } },
       );
     }
   },

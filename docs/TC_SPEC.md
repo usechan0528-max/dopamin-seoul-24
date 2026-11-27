@@ -50,7 +50,7 @@
 | TC-SES-12 | BB | DT | `Sec-Fetch-Site: cross-site` + GET, 또는 `same-site`·`same-origin` + POST, 또는 헤더 없음 + POST | 차단하지 않음 | P2 |
 | TC-SES-13 | BB | EP | `GET /api/health` (쿠키 없음) | 200 `{ok:true}` | P3 |
 | TC-SES-14 | BB | EP | 존재하지 않는 경로 | 404 `not_found` | P3 |
-| TC-SES-15 | WB | BR | 하위 라우트가 예외를 던짐(DB 장애 모의) | 503 `service_unavailable`, `Cache-Control: no-store` | P2 |
+| TC-SES-15 | WB | BR | 하위 라우트가 예외를 던짐(DB 장애 모의) | 503 `service_unavailable`, `Cache-Control: private, no-store` | P2 |
 | TC-SES-16 | WB | BR | 정상 응답 / WebSocket 101 응답 | 정상 응답엔 `private, no-store`, 101엔 헤더를 덧붙이지 않음 | P3 |
 | TC-SES-17 ★ | CC | CC | 같은 브라우저의 두 탭이 동시에 첫 세션 요청 | `navigator.locks`로 직렬화되어 세션 1개, 두 탭 같은 `id` | P2 |
 | TC-SES-18 ★ | BB | ER | `navigator.locks` 미지원 브라우저 | 직접 요청으로 대체, 실패 시 다음 호출에서 재시도 가능(`opening` 초기화) | P3 |
@@ -174,7 +174,7 @@
 | TC-ENG-61 | WB | BR | 취향 점수 동률 + `walkingPreference:"more"` / `"less"` | 도보가 긴/짧은 후보 먼저 | P2 |
 | TC-ENG-62 | WB | BR | 모든 키 동률 | 여유 큰 순, 그다음 ID 사전순 | P3 |
 | TC-ENG-63 | BB | DT | 신호 `stroll:true`, 같은 점수 | 산책 있는 후보가 올라오고 `feedbackReason:"stroll"` | P2 |
-| TC-ENG-64 | BB | DT | 신호 `shortWalk:true`, 같은 점수 | 점수 그룹 내 최단 도보 후보가 올라오고 `feedbackReason:"long_walk"` | P2 |
+| TC-ENG-64 | BB | DT | 같은 취향 점수, 명시 도보 선호 없음, `shortWalk:true` | 공동 최단 도보 후보마다 한 표. 기본 순위가 유지되면 반영 사유 없음. 산책 표와 동률이면 기본 순서 유지 | P2 |
 | TC-ENG-65 ★ | WB | DT | 두 신호가 서로 다른 후보를 지지(투표 동률) | 원래 순서 유지 | P3 |
 | TC-ENG-66 ★ | WB | BR | 취향 점수가 다르면 신호가 순서를 바꾸지 않음 | 점수 우선 | P2 |
 | TC-ENG-67 ★ | WB | BR | `walkingPreference`가 지정되고 도보가 다르면 신호 무시 | 명시 선호 우선 | P2 |
@@ -304,7 +304,7 @@
 
 | ID | 구분 | 기법 | 조건·입력 | 기대 결과 | 우선 |
 |---|---|---|---|---|---|
-| TC-LST-01 | BB | EP | 선택된 일정의 식사 구간을 마감 1시간 뒤로 공개 | 200 `{id}`. 공개 사본에 `id`·`kind:"meal"`·`placeId`·`startAt`·`endAt`·`costWon`만 포함 | P1 |
+| TC-LST-01 | BB | EP | 선택된 일정의 식사 구간을 마감 1시간 뒤로 공개 | 200 `{id}`. 공개 목록의 구간은 `id`·`kind:"meal"`·`placeId`·`startAt`·`endAt`·`costWon`의 6개 필드. 저장된 모집 및 승인된 방의 구간 사본에는 제안 근거용 `snapshotId` 보존 | P1 |
 | TC-LST-02 | BB | EP | 공개 목록 응답 | 다른 구간·입력 문장·후기 등 개인 일정 정보 없음 | P1 |
 | TC-LST-03 | BB | EP | 남의 일정, 식사가 아닌 구간, 선택되지 않은 일정 | 403 `access_denied` | P1 |
 | TC-LST-04 ★ | BB | BVA | 마감이 현재 시각 / 과거 | 409 `closed` | P2 |
@@ -484,9 +484,9 @@
 | TC-SEC-01 | WB | ER | 모든 쓰기 라우트에 다른 사용자 ID로 접근 | 소유권·참여 여부 검사로 거부(404 또는 403) | P1 |
 | TC-SEC-02 | WB | ER | 경로·본문 ID에 SQL 조각(`' OR 1=1 --`) | UUID 검증에서 400, SQL은 모두 바인딩 | P1 |
 | TC-SEC-03 | WB | ER | 세션 토큰이 DB에 원문으로 저장되는지 | SHA-256 해시만 저장 | P1 |
-| TC-SEC-04 | WB | ER | 개인 일정 응답 캐시 | 모든 API 응답 `private, no-store` | P2 |
+| TC-SEC-04 | WB | ER | Worker HTTP 응답과 WebSocket 업그레이드 | 성공·오류(처리 예외 503 포함)는 `private, no-store`. 101 업그레이드는 기존 헤더 보존(TC-SES-16) | P2 |
 | TC-SEC-05 | WB | ER | 공개 모집·신청 목록 | 공유 구간 외 개인 일정 정보, 원본 일정 ID, 남의 모집 신청자 ID 비노출 | P1 |
-| TC-SEC-06 | WB | ER | 외부 모델로 보내는 데이터 | 채팅 원문·공유 구간만 전송. 보낸 사람 ID 포함 여부 확인(현재 익명 UUID 포함) | P2 |
+| TC-SEC-06 | WB | ER | 양측 동의 후 채팅 제안 모델의 요청 본문 | 공유 식사의 현재 장소·시작·종료·예산과 이번 처리 묶음의 발화자 번호·메시지 원문만 전송. 장소 목록·제안 카드 전체·영구 사용자 및 메시지 ID는 서버에 보존 | P2 |
 | TC-SEC-07 | WB | ER | 실시간 티켓이 URL 쿼리에 남는지 | 서브프로토콜 헤더로만 전달 | P2 |
 | TC-SEC-08 | BB | ER | 모델 호출 라우트를 한 세션이 반복 호출 | 현재 요청 횟수 제한 없음(의도된 결정). 비용 모니터링으로 대체 | P3 |
 

@@ -1,4 +1,5 @@
 "use client";
+import { translate } from "../../traveler/labels";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureAnonymousSession } from "@/lib/anonymous-session";
 import type { ProposalCard, Question } from "@/services/chat-assistance";
@@ -247,7 +248,7 @@ export function ProposalPanel({
       <>
         <p>
           <strong>{placeName(locale, card.placeId, card.placeName)}</strong> ·{" "}
-          {new Intl.NumberFormat(lang, {
+          {card.costWon == null ? translate(locale, "unknownCost") : new Intl.NumberFormat(lang, {
             style: "currency",
             currency: "KRW",
           }).format(card.costWon)}

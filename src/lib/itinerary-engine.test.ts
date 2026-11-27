@@ -199,3 +199,29 @@ it("retains the base order for conflicting signals, today's request, or infeasib
     );
   }
 });
+
+it("TC-ENG-64/65/68: tied shortest walks share a vote and offset a stroll promotion before the two-route cutoff", () => {
+  const sameWalk = { ...fixture.routes[0], id: "dinner-b" };
+  const snapshot = { ...fixture, routes: [...fixture.routes, sameWalk] };
+  const baseline = plan(lateTrip, snapshot);
+  expect(baseline.candidates.map((candidate) => candidate.id)).toEqual(["dinner", "dinner-b"]);
+  expect(baseline.candidates.map((candidate) => candidate.walkingMinutes)).toEqual([15, 15]);
+  expect(plan(lateTrip, snapshot, { stroll: false, shortWalk: true })).toEqual(baseline);
+  expect(plan(lateTrip, snapshot, { stroll: true, shortWalk: false }).candidates.map((candidate) => candidate.id))
+    .toEqual(["stroll", "dinner"]);
+  const competingSignals = plan(lateTrip, snapshot, { stroll: true, shortWalk: true });
+  expect(competingSignals).toEqual(baseline);
+  expect(competingSignals.candidates.map((candidate) => candidate.feedbackReason)).toEqual([undefined, undefined]);
+});
+
+it("checks the deadline on a walking-only return route at exact arrival and one minute earlier", () => {
+  const snapshot = structuredClone(fixture);
+  const route = snapshot.routes[0];
+  const walkHome = snapshot.legs.find((leg) => leg.id === "meal-platform")!;
+  snapshot.routes = [{ ...route, legIds: ["seongsu-meal", walkHome.id], strollMinutes: 0 }];
+  walkHome.to = request.destinationId;
+  const atDeadline = { ...request, arriveBy: "2026-11-27T23:00:00+09:00" };
+  expect(plan(atDeadline, snapshot).candidates[0]).toMatchObject({ arrivalAt: atDeadline.arriveBy, slackMinutes: 0 });
+  expect(plan({ ...request, arriveBy: "2026-11-27T22:59:00+09:00" }, snapshot))
+    .toEqual({ candidates: [], conflicts: ["deadline"] });
+});

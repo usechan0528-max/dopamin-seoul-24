@@ -330,7 +330,7 @@ describe("TC-ENG: 일정 계산 엔진 (itinerary-engine.ts)", () => {
       "route-b",
     ]);
 
-    // TC-ENG-64 expects promotion, but the default order already puts the shortest walk first.
+    // TC-ENG-64: a short-walk vote preserves an already shortest-first order.
     // shortWalk는 이미 최단 도보가 1위여서 순위 변경이 없고 feedbackReason도 undefined(TC-ENG-68)
     const sameTaste = { ...request, preferences: ["meal", "walk"] };
     const shortRes = plan(sameTaste, fixture, {
@@ -558,13 +558,25 @@ it("rejects a ride already missed before the meal and a route that omits its mea
 });
 
 it("publishes dated restaurant cutoffs only when the matching evidence applies to the requested night", () => {
-  const snapshot = structuredClone(fixture);
-  snapshot.id = seongsuJamsil.id;
-  const meal = snapshot.places.find((p) => p.kind === "meal")!;
-  snapshot.places.push({ ...meal, id: seongsuJamsil.stops[0].placeId });
-  const evidence = (day: string) => plan(request, snapshot, undefined, day).courseEvidence;
-  expect(evidence(fixture.asOf)).toMatchObject({ lastOrder: "23:00", exitBy: "01:00" });
+  const day = "2026-11-27";
+  const origin = seongsuJamsil.startPlaceId;
+  const destination = seongsuJamsil.destinationId;
+  const source = { ...fixture.sources[0], id: "test-restaurant-hours", appliesOn: day };
+  const lastOrder = { value: "22:47", status: "confirmed" as const, sourceId: source.id };
+  const exitBy = { value: "00:43", status: "confirmed" as const, sourceId: source.id };
+  const snapshot: SeoulSnapshot = {
+    ...fixture,
+    id: seongsuJamsil.id,
+    sources: [source],
+    places: [{ id: seongsuJamsil.stops[0].placeId, name: "Test restaurant", kind: "meal", sourceId: source.id, lastOrder, exitBy }],
+    legs: [],
+    routes: [],
+  };
+  const trip = { ...request, startPlaceId: origin, destinationId: destination };
+  const evidence = (serviceDay?: string) => plan(trip, snapshot, undefined, serviceDay).courseEvidence;
+  expect(evidence()).toMatchObject({ lastOrder: "22:47", exitBy: "00:43" });
+  expect(evidence(day)).toMatchObject({ lastOrder: "22:47", exitBy: "00:43" });
   expect(evidence("2026-11-28")).toMatchObject({ lastOrder: null, exitBy: null });
-  snapshot.places.at(-1)!.lastOrder!.sourceId = "missing-source";
-  expect(evidence(fixture.asOf)).toMatchObject({ lastOrder: null, exitBy: "01:00" });
+  lastOrder.sourceId = "missing-source";
+  expect(evidence(day)).toMatchObject({ lastOrder: null, exitBy: "00:43" });
 });

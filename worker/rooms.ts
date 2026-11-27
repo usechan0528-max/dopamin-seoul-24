@@ -68,13 +68,16 @@ async function browse(db: Db, user: string) {
     )
     .bind(user)
     .all();
-  return results.map((row) => ({
-    ...row,
-    segment: JSON.parse(String(row.segment)),
-    applications: JSON.parse(String(row.applications)),
-    mine: Boolean(row.mine),
-    applied: Boolean(row.applied),
-  }));
+  return results.map((row) => {
+    const { id, kind, placeId, startAt, endAt, costWon } = JSON.parse(String(row.segment));
+    return {
+      ...row,
+      segment: { id, kind, placeId, startAt, endAt, costWon },
+      applications: JSON.parse(String(row.applications)),
+      mine: Boolean(row.mine),
+      applied: Boolean(row.applied),
+    };
+  });
 }
 
 async function publish(db: Db, user: string, body: Body) {
@@ -95,7 +98,7 @@ async function publish(db: Db, user: string, body: Body) {
       SELECT ?5,?1,?2,?3,json_patch(json_object('id',?4,'kind','meal','placeId',s.value->>'$.to',
         'startAt',s.value->>'$.startAt','endAt',s.value->>'$.endAt','costWon',s.value->>'$.costWon'),
         json_object('snapshotId',p.state->>'$.snapshotId')),?6,?7
-      FROM private_plans p,json_each(p.state,'$.selected.segments') s
+      FROM private_plans p,json_each(coalesce(json_extract(p.state,'$.selected.segments'), json_array(json_extract(p.state,'$.meal')))) s
       WHERE p.id=?3 AND p.owner_id=?1 AND s.value->>'$.kind'='meal' AND s.value->>'$.id'=?4 AND ?7>${now}
         AND NOT EXISTS(SELECT 1 FROM companion_listings WHERE ${live}) LIMIT 1`,
       )

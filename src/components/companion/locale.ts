@@ -35,6 +35,8 @@ export function useCompanionLocale() {
   };
 }
 const labels: Record<string, string[]> = {
+  "비용 미확인": ["Cost unconfirmed", "費用未確認", "费用待确认", "費用待確認"],
+  "모집할 식사 일정 선택": ["Choose a meal to share", "募集する食事を選ぶ", "选择要招募的用餐行程", "選擇要招募的用餐行程"],
   "내 일정으로": ["My itinerary", "自分の旅程へ", "我的行程", "我的行程"],
   "식사 동행": ["Meal companions", "食事の同行者", "用餐旅伴", "用餐旅伴"],
   "선택한 식사 구간 모집": [

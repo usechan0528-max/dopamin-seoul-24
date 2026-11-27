@@ -24,7 +24,8 @@ test("Saturday night request joins venue, entrance and dated transit evidence on
   await expect(transit).toContainText("23:40");
   await expect(transit).toContainText("탑승 미보장");
   await expect(transit).toContainText("23:30");
-  await expect(page.getByRole("button", { name: "이 일정 저장" })).toHaveCount(0);
+  await page.getByRole("button", { name: "이 일정 저장" }).click();
+  await expect(page.getByRole("heading", { name: "내 일정", exact: true })).toBeVisible();
   await page.reload();
   await expect(transit).toBeVisible();
   await expect(transit).toContainText("2026-11-28");

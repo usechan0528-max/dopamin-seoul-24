@@ -13,7 +13,7 @@ it("TC-SEC-06: records exactly which job data is sent to the proposal provider",
   vi.stubEnv("GEMINI_API_KEY", "test-only");
   vi.stubEnv("NIGHTMATE_LANGUAGE_MODEL", "fixture");
   const fetchStub = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
-    candidates: [{ finishReason: "STOP", content: { parts: [{ text: "null" }] } }],
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ placeId: "Demo restaurant B" }) }] } }],
   }));
   vi.stubGlobal("fetch", fetchStub);
   const job: AssistanceJob = {
@@ -23,13 +23,25 @@ it("TC-SEC-06: records exactly which job data is sent to the proposal provider",
     messages: [{ sender: crypto.randomUUID(), id: "m", original: "Can we change the restaurant?",
       language: "en", seq: 1 }],
   };
-  await generateProposal(job);
+  const other = crypto.randomUUID();
+  job.messages.push(
+    { sender: other, id: "m2", original: "Demo restaurant B please", language: "en", seq: 2 },
+    { ...job.messages[0], id: "m3", seq: 3, original: "That works for me" },
+  );
+  const previous = await generateProposal({ ...job, messages: [{ ...job.messages[0], original: "21:00" }] });
+  expect(previous).not.toBeNull();
+  job.previous = previous;
+  const card = await generateProposal(job);
   expect(fetchStub).toHaveBeenCalledTimes(1);
   const envelope = JSON.parse(String(fetchStub.mock.calls[0][1]?.body));
   const sent = JSON.parse(envelope.contents[0].parts[0].text);
   expect(sent).toEqual({
-    segment: job.segment, previous: null, places: expect.arrayContaining(["meal"]), messages: job.messages,
+    segment: { placeId: "meal", startAt: previous!.time, endAt: previous!.endAt, budgetWon: null },
+    messages: job.messages.map((message, index) => ({
+      speaker: index === 1 ? 2 : 1, original: message.original,
+    })),
   });
+  expect(card).toMatchObject({ placeId: "bistro", previousTime: previous!.time });
 });
 
 it("TC-SEC-08: successive plan interpretations for one session reach the local provider stub", async () => {

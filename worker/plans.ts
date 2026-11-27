@@ -11,7 +11,7 @@ import {
 } from "../src/services/seoul-data";
 import type { Env } from "./env";
 
-import type { PlanState, PrivatePlan } from "@/types/private-plan";
+import type { PlanState, PrivatePlan, SavedCourse, SavedCourseState } from "@/types/private-plan";
 export type { PrivatePlan } from "@/types/private-plan";
 type Action = "create" | "restore" | "revision" | "selection";
 type Auth = { db: Env["DB"]; owner: string };
@@ -42,7 +42,7 @@ async function readBody(request: Request): Promise<Body> {
     fail(400, "invalid_body");
   return body as Body;
 }
-async function restore({ db, owner }: Auth, id: string): Promise<PrivatePlan> {
+async function restore({ db, owner }: Auth, id: string): Promise<PrivatePlan | SavedCourse> {
   const row = await db
     .prepare(
       "SELECT state,version FROM private_plans WHERE id=? AND owner_id=?",
@@ -81,7 +81,7 @@ async function save(
   id: string | null,
   requestId: string,
   base: number,
-  state: PlanState,
+  state: PlanState | SavedCourseState,
 ) {
   const { db, owner } = auth;
   const target = id ?? crypto.randomUUID();
@@ -168,6 +168,20 @@ async function handle(
         );
   }
 
+  if (existing && "courseDate" in existing) fail(409, "saved_course");
+  if (action === "create" && body.courseId !== undefined) {
+    const { courseId, seoulDate, mealTime, mealMinutes } = body;
+    if (courseId !== seongsuJamsil.id || typeof seoulDate !== "string" || !validDate(seoulDate) ||
+        typeof mealTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(mealTime) ||
+        typeof mealMinutes !== "number" || ![30, 60, 90].includes(mealMinutes))
+      fail(400, "invalid_course");
+    const startAt = seoulDate + "T" + mealTime + ":00+09:00";
+    const endAt = new Date(Date.parse(startAt) + mealMinutes * 60_000).toISOString();
+    return save(auth, null, requestId, 0, {
+      snapshotId: courseId, courseDate: seoulDate,
+      meal: { id: "course-meal", kind: "meal", to: seongsuJamsil.stops[0].placeId, startAt, endAt, costWon: null },
+    });
+  }
   let state: PlanState;
   if (action === "selection" && existing) {
     const selected = existing.result.candidates.find(

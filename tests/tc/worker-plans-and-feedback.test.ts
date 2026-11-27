@@ -595,3 +595,57 @@ describe("TC-FDB: 방문 완료와 후기 (worker/feedback.ts, 0004_feedback.sql
     }
   });
 });
+
+describe("saved public course input and immutable head", () => {
+  const course = {
+    courseId: "seongsu-jamsil-2026-11-28",
+    seoulDate: "2028-02-29",
+    mealTime: "23:59",
+    mealMinutes: 60,
+  };
+
+  it.each([
+    ["00:00", 30, "2028-02-29T00:30:00+09:00"],
+    ["23:00", 60, "2028-03-01T00:00:00+09:00"],
+    ["23:59", 90, "2028-03-01T01:29:00+09:00"],
+  ] as const)("stores %s for %i minutes and refuses edits", async (mealTime, mealMinutes, expectedEnd) => {
+    const h = createHarness();
+    try {
+      const created = await h.call<import("@/types/private-plan").SavedCourse>("", h.owner, {
+        body: { ...course, mealTime, mealMinutes, requestId: crypto.randomUUID() },
+      });
+      expect(created.status).toBe(200);
+      expect(created.data).toMatchObject({
+        snapshotId: course.courseId, courseDate: course.seoulDate, version: 1,
+        meal: { id: "course-meal", kind: "meal", startAt: course.seoulDate + "T" + mealTime + ":00+09:00", costWon: null },
+      });
+      expect(Date.parse(created.data.meal.endAt)).toBe(Date.parse(expectedEnd));
+      const path = "/" + created.data.id;
+      for (const action of ["selections", "revisions"]) {
+        expect(await h.call(path + "/" + action, h.owner, {
+          body: { baseVersion: 1, requestId: crypto.randomUUID() },
+        })).toMatchObject({ status: 409, data: { code: "saved_course" } });
+      }
+      expect(await h.call(path, h.owner)).toMatchObject({ status: 200, data: created.data });
+    } finally {
+      h.close();
+    }
+  });
+
+  it.each([
+    { courseId: "unknown" }, { courseId: null },
+    { seoulDate: null }, { seoulDate: "2027-02-29" }, { seoulDate: "2028-2-29" },
+    { mealTime: null }, { mealTime: "24:00" }, { mealTime: "23:60" }, { mealTime: "9:30" },
+    { mealMinutes: "60" }, { mealMinutes: 29 }, { mealMinutes: 45 }, { mealMinutes: 91 },
+  ])("rejects invalid course fields %j without saving a head", async (invalid) => {
+    const h = createHarness();
+    try {
+      expect(await h.call("", h.owner, {
+        body: { ...course, ...invalid, requestId: crypto.randomUUID() },
+      })).toMatchObject({ status: 400, data: { code: "invalid_course" } });
+      expect(h.sql.prepare("SELECT count(*) AS n FROM private_plans").get()).toEqual({ n: 0 });
+    } finally {
+      h.close();
+    }
+  });
+});

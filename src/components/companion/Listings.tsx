@@ -63,6 +63,7 @@ export function Listings({
     <main className="companion">
       <Link href="/">{t("내 일정으로")}</Link>
       <h1>{t("식사 동행")}</h1>
+      {!planId && <Link href="/?course=meal">{t("모집할 식사 일정 선택")}</Link>}
       {planId && segmentId && !published && (
         <section>
           <h2>{t("선택한 식사 구간 모집")}</h2>
@@ -132,7 +133,7 @@ export function Listings({
             {seoulTime(row.segment.endAt, language)}
           </p>
           <p>
-            {row.segment.costWon.toLocaleString(language)} {t("원")} ·{" "}
+            {row.segment.costWon == null ? t("비용 미확인") : row.segment.costWon.toLocaleString(language) + " " + t("원")} ·{" "}
             {new Intl.DisplayNames([language], { type: "language" }).of(row.language)}
           </p>
           <p>

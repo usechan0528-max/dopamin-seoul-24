@@ -5,7 +5,7 @@ import { useCompanionLocale } from "../companion/locale";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureAnonymousSession } from "@/lib/anonymous-session";
-import type { PrivatePlan } from "@/types/private-plan";
+import type { PrivatePlan, SavedCourse } from "@/types/private-plan";
 import type { SeoulSnapshot } from "@/types/seoul-data";
 import { PastVisits } from "./past-visits";
 import { SavedVisits } from "./visit-feedback";
@@ -104,6 +104,9 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
   const [demoMode, setDemoMode] = useState(false);
   const [date, setDate] = useState(todayInSeoul);
   const [plan, setPlan] = useState<PrivatePlan | null>(null);
+  const [savedCourse, setSavedCourse] = useState<SavedCourse | null>(null);
+  const [mealTime, setMealTime] = useState("19:00");
+  const [mealMinutes, setMealMinutes] = useState(60);
   const matchesPublishedCourse = plan?.result.publishedCourseId === seongsuJamsil.id;
   const [showChoices, setShowChoices] = useState(false);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -125,6 +128,10 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
     void Promise.resolve().then(() => {
       if (!live) return;
       setVisitedIds(readVisitedIds());
+      if (new URLSearchParams(location.search).get("course") === "meal") {
+        setCourseOpen(true);
+        courseDialog.current?.showModal();
+      }
       const id = localStorage.getItem(storageKey);
       if (!id) return;
       setBusy(true);
@@ -133,6 +140,15 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
       request("/api/plans/" + encodeURIComponent(id))
         .then((data) => {
           if (!live) return;
+          if ("courseDate" in data) {
+            setSavedCourse(data);
+            setDate(data.courseDate);
+            setPlan(null);
+            setShowChoices(false);
+            return;
+          }
+          setSavedCourse(null);
+          if (data.result.publishedCourseId) setMealTime(data.request.startAt.slice(11, 16));
           setPlan(data);
           if (conflict.current) {
             setError("stale");
@@ -193,7 +209,17 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
       }
       setRevisionQuestion(null);
       setQuestion(null);
-      setPlan(data);
+      if ("courseDate" in data) {
+        setSavedCourse(data);
+        setDemoMode(false);
+        setDate(data.courseDate);
+        setPlan(null);
+        courseDialog.current?.close();
+      } else {
+        setSavedCourse(null);
+        if (data.result.publishedCourseId) setMealTime(data.request.startAt.slice(11, 16));
+        setPlan(data);
+      }
       localStorage.setItem(storageKey, data.id);
       localStorage.setItem(
         storageKey + ".preview",
@@ -217,6 +243,19 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
     }
   }
 
+  function courseSaveControls(tripDate: string) {
+    return <div className={styles.actions}>
+      <p>{tripDate}</p>
+      <label>{t("mealStart")} <input type="time" value={mealTime} onChange={e => setMealTime(e.target.value)} /></label>
+      <label>{t("mealDuration")} <select value={mealMinutes} onChange={e => setMealMinutes(Number(e.target.value))}>
+        {[30, 60, 90].map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}
+      </select></label>
+      <button className={styles.primary} type="button" disabled={busy || !mealTime || !tripDate}
+        onClick={() => void submit("/api/plans", { courseId: seongsuJamsil.id, seoulDate: tripDate, mealTime, mealMinutes }, false)}>
+        {t("choose")}
+      </button>
+    </div>;
+  }
   const selected = plan?.selected;
   const meal = selected?.segments.find((s) => s.kind === "meal");
   function change() {
@@ -322,6 +361,9 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
                 <button type="button" onClick={() => {
                   setDemoMode(false);
                   setDate(todayInSeoul());
+                  setPlan(null);
+                  setShowChoices(false);
+                  setQuestion(null);
                 }}>{t("realCourseSearch")}</button>
               </div>
             )}
@@ -334,9 +376,11 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
               </span>
             </label>
             {question && (
-              <p role="status">
+              <div><p role="status">
                 <strong>{t("question")}</strong> · {displayQuestion(question.text, question.language, locale, question.translations)}
-              </p>
+              </p><button type="button" onClick={() => { setCourseOpen(true); courseDialog.current?.showModal(); }}>
+                {t("openRealCourse")}
+              </button></div>
             )}
               <button
                 className={styles.primary}
@@ -353,6 +397,8 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
             </div>
             {courseOpen && <div className={styles.dialogBody}>
               <PublishedCourse locale={locale} expanded />
+              {courseSaveControls(demoMode ? todayInSeoul() : date)}
+              {error && <p role="alert">{t(error)}</p>}
               <button type="button" onClick={() => {
                 courseDialog.current?.close();
                 setDemoMode(true);
@@ -372,6 +418,16 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
               </button>
             )}
           </div>
+        )}
+        {savedCourse && (
+          <section className={styles.section} aria-live="polite">
+            <h2>{t("saved")}</h2>
+            <p>{savedCourse.courseDate} · {savedCourse.meal.startAt.slice(11, 16)}</p>
+            <Link className={styles.buttonLink} href={{ pathname: "/rooms", query: { planId: savedCourse.id, segmentId: savedCourse.meal.id } }}>
+              {t("join")}
+            </Link>
+            <PublishedCourse locale={locale} expanded serviceDate={savedCourse.courseDate} />
+          </section>
         )}
         {selected && plan && (
           <section className={styles.section}>
@@ -449,7 +505,10 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
         {plan && showChoices && (
           <section className={styles.section} aria-live="polite">
             {!matchesPublishedCourse && <h2>{t(selected ? "after" : "compare")}</h2>}
-            {matchesPublishedCourse && <PublishedCourse locale={locale} request={plan.request} evidence={plan.result.courseEvidence} />}
+            {matchesPublishedCourse && <>
+              <PublishedCourse locale={locale} request={plan.request} evidence={plan.result.courseEvidence} />
+              {courseSaveControls(plan.request.startAt.slice(0, 10))}
+            </>}
             {!plan.result.candidates.length && !matchesPublishedCourse && (
               <div className={styles.panel}>
                 <h3>{t("empty")}</h3>
