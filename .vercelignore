@@ -1,0 +1,15 @@
+.wrangler
+.dev.vars*
+.env*
+.vercel
+.next*
+node_modules
+.git
+.ai-memory*
+.agents
+.claude
+output
+test-results
+playwright-report
+.vite
+

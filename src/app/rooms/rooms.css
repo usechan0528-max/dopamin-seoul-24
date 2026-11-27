@@ -1,0 +1,98 @@
+.companion {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  color: #17251d;
+  background: #f7f8f2;
+  min-height: 100dvh;
+  font-family: system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.companion h1 {
+  font-size: clamp(2.2rem, 7vw, 3.7rem);
+  letter-spacing: -0.06em;
+  line-height: 1.12;
+  margin: 1rem 0 1.5rem;
+}
+.companion h2 {
+  margin: 0.5rem 0;
+  font-size: 1.3rem;
+}
+.companion section {
+  border-top: 1px solid #abb4a8;
+  padding: 1rem 0;
+}
+.companion p {
+  line-height: 1.5;
+  margin: 0.6rem 0;
+}
+.companion button,
+.companion select,
+.companion textarea {
+  box-sizing: border-box;
+  font: inherit;
+}
+.companion button,
+.companion select,
+.companion a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.companion button {
+  border: 1px solid #224937;
+  background: #224937;
+  color: white;
+  border-radius: 5px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  margin: 0.2rem 0.35rem 0.2rem 0;
+}
+.companion button:hover {
+  background: #133023;
+}
+.companion button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.companion a {
+  color: #244e38;
+  font-weight: 650;
+  text-underline-offset: 0.2em;
+}
+.companion label {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.65rem 0;
+  font-weight: 600;
+}
+.companion select,
+.companion textarea {
+  width: 100%;
+  border: 1px solid #758276;
+  border-radius: 4px;
+  padding: 0.6rem;
+  background: white;
+  color: #17251d;
+}
+.companion :focus-visible {
+  outline: 3px solid #ad5700;
+  outline-offset: 2px;
+}
+.companion ol {
+  padding: 0;
+  list-style: none;
+}
+.companion li {
+  border-inline-start: 3px solid #7b9885;
+  margin: 0.8rem 0;
+  padding: 0.2rem 0.8rem;
+  white-space: pre-wrap;
+}
+.companion details {
+  margin-top: 1.5rem;
+}
+.companion summary {
+  cursor: pointer;
+  min-height: 44px;
+}

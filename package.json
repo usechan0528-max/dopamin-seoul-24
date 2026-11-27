@@ -1,0 +1,41 @@
+{
+  "name": "seoul-nightmate",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint src worker tests *.config.*",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p worker/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "api:dev": "wrangler d1 migrations apply DB --local && wrangler dev --port 8787",
+    "api:test-server": "wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && wrangler dev --persist-to .wrangler/e2e",
+    "api:check": "wrangler deploy --dry-run",
+    "api:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "api:deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261127.1",
+    "@electric-sql/pglite": "0.6.0",
+    "@playwright/test": "1.65.1",
+    "@supabase/supabase-js": "2.119.2",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "embedded-postgres": "18.7.0-beta.19",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "miniflare": "4.20260730.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.169.0"
+  }
+}

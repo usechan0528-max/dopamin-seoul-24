@@ -1,0 +1,12 @@
+{
+  "phases": [
+    {
+      "dir": "0-nightmate-mvp",
+      "status": "pending"
+    },
+    {
+      "dir": "1-personal-feedback",
+      "status": "blocked"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Dopamin Seoul 24
 
-Codex와 Claude Code는 같은 프로젝트 루트에서 작업한다. 해커톤 요건은 docs/PRD.md를 따른다. 서비스 주제, 기술 스택과 앱 검증 명령은 아직 미정이다. docs/ 문서에 남은 예시와 자리표시자는 결정 후 갱신한다.
+Codex, Claude Code, Google Antigravity의 Gemini는 같은 프로젝트 루트에서 작업한다. 해커톤 요건은 docs/PRD.md를 따른다. 개발 대상은 서울 나이트메이트다. 개발 명세는 docs/ARCHITECTURE.md, 기술 스택은 docs/ADR.md를 따른다. 앱 검증 스크립트는 초기화 단계에서 등록한다. docs/ 문서에 남은 예시와 자리표시자는 결정 후 갱신한다.
 
 ## 역할
 
@@ -14,7 +14,7 @@ Codex와 Claude Code는 같은 프로젝트 루트에서 작업한다. 해커톤
 - 기획·설계·구현은 .claude/commands/harness.md의 탐색, 논의, 단계 설계, 실행 절차를 따른다. docs/PRD.md, docs/ARCHITECTURE.md, docs/ADR.md에서 작업 범위와 확정 사항을 확인한다.
 - 새 기능은 실패하는 테스트부터 작성하고 통과하는 구현을 추가한다. 리뷰 시 .claude/commands/review.md를 사용하고 실제 프로젝트에 정의된 빌드·린트·테스트를 확인한다. 커밋 메시지는 Conventional Commits 형식을 따른다.
 - UI 작업은 docs/UI_GUIDE.md와 .claude/skills/design-taste-frontend/SKILL.md를 함께 적용한다. 해당 스킬의 브라우저 검증 절차에 따라 실제 화면을 확인한다.
-- 두 도구는 같은 루트에서 ai-memory를 사용해 결정 사항을 조회하고 작업을 인계한다.
+- 세 도구는 같은 루트에서 ai-memory를 사용해 결정 사항을 조회하고 작업을 인계한다. Gemini는 프로젝트의 `.agents/skills`에서 작업에 맞는 스킬을 읽는다.
 - 현재 스레드의 컨텍스트 사용률을 확인할 수 있으면 응답할 때 점검한다. 45%를 초과한 것이 처음 확인되면 실제 사용률을 알리고 “새 스레드에서 작업을 이어가세요”라고 안내한다. 도구가 남은 비율을 표시하면 55% 미만일 때가 같은 기준이다. 수치가 제공되지 않으면 대화 길이로 사용률을 추정하지 않는다.
 
 Harness 원본 [jha0313/harness_framework](https://github.com/jha0313/harness_framework/tree/da676bc689f10f6db38ff194cf25e983f59ac231). 디자인 스킬 원본 [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill/tree/d1a2bb41d927083ac7118f60cfc9cdf711810ea0).
@@ -44,3 +44,13 @@ ai-memory is the cross-harness memory of record for durable project knowledge; d
 
 Project rules ("always X") belong in this file; standing preferences that apply across projects belong in ai-memory's profile (`scope: "profile"`). Refresh this block with `memory_install_self_routing` or `ai-memory install-instructions --compact`; only the marked region is replaced.
 <!-- ai-memory:end -->
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

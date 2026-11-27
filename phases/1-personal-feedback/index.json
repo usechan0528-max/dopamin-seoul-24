@@ -1,0 +1,41 @@
+{
+  "project": "서울 나이트메이트",
+  "phase": "1-personal-feedback",
+  "steps": [
+    {
+      "step": 0,
+      "name": "visit-feedback",
+      "status": "completed",
+      "summary": "소유자·버전 검사, 완료 구간 보존, 후기 수정·삭제와 재전송을 PostgreSQL 및 D1에서 검증했다.",
+      "completed_at": "2026-11-27T14:47:49.5522236+00:00"
+    },
+    {
+      "step": 1,
+      "name": "preference-ranking",
+      "status": "completed",
+      "summary": "오늘 요청 우선, 후보 절단 전 개인화, 동점과 추천 근거를 일정 엔진에서 검증했다.",
+      "completed_at": "2026-11-27T14:47:49.5522236+00:00"
+    },
+    {
+      "step": 2,
+      "name": "feedback-api",
+      "status": "completed",
+      "summary": "소유자 전용 조회·저장 및 개인 신호 읽기 장애의 기본 추천 복귀를 확인했다.",
+      "completed_at": "2026-11-27T14:47:49.5522236+00:00"
+    },
+    {
+      "step": 3,
+      "name": "traveler-feedback",
+      "status": "completed",
+      "summary": "다섯 로캘에서 현재·지난 방문 후기와 추천 이유를 표시한다. 모바일 브라우저에서 저장 재시도, 수정·삭제를 확인했다.",
+      "completed_at": "2026-11-27T14:47:49.5522236+00:00"
+    },
+    {
+      "step": 4,
+      "name": "return-trip",
+      "status": "blocked",
+      "summary": "로컬 Cloudflare Worker와 D1에 연결한 브라우저에서 다음 일정 순위 변경, 직접 요청 우선, 개인화 끄기, 계정 격리, 이전 후기 삭제 후 복원을 검증했다.",
+      "blocked_reason": "Claude Code claude-opus-5-5 검수 호출이 5시간 사용 한도에 걸려 정식 검수 보류. 로컬 통합 시연은 통과."
+    }
+  ]
+}

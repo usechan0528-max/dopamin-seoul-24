@@ -7,3 +7,15 @@ tsconfig.tsbuildinfo
 # phase execution outputs
 phases/**/phase*-output.json
 phases/**/step*-output.json
+
+# Browser tests and local service credentials
+test-results/
+playwright-report/
+.env*
+!.env.example
+
+.wrangler/
+.vercel/
+.dev.vars*
+.next-e2e/
+.vercel
