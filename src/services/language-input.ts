@@ -7,50 +7,7 @@ import type {
   Translation,
 } from "../types/language";
 
-const questions = {
-  ko: "어떤 장소와 시간, 예산을 원하시나요?",
-  en: "Which places, times and budget should I use?",
-  ja: "希望の場所、時間、予算を教えてください。",
-  simplified: "请确认地点、时间和预算。",
-  traditional: "請確認地點、時間和預算。",
-};
-const exampleQuestions = {
-  ko: "자유 입력 해석을 사용할 수 없습니다. 예시 요청을 불러와 수정하시겠어요?",
-  en: "Free-text interpretation is unavailable. Would you edit the example request?",
-  ja: "自由入力を解析できません。入力例を編集しますか？",
-  simplified: "暂时无法解析自由输入。要编辑示例请求吗？",
-  traditional: "暫時無法解析自由輸入。要編輯範例需求嗎？",
-};
-const deadlineQuestions = {
-  ko: "마지막 목적지에 몇 시까지 도착해야 하나요?",
-  en: "When must you reach your final destination?",
-  ja: "最終目的地には何時までに到着する必要がありますか？",
-  simplified: "最晚几点要到达目的地？",
-  traditional: "最晚幾點要抵達目的地？",
-};
-const changeQuestions = {
-  ko: "어떤 변경을 원하시나요? ‘식당 고정’ 또는 ‘30분 더’처럼 입력해 주세요.",
-  en: "What would you change? Try ‘Keep restaurant’ or ‘30 more minutes’.",
-  ja: "どう変更しますか？「食事場所を固定」や「あと30分」と入力してください。",
-  simplified: "您希望怎样修改？可输入“固定餐厅”或“再待30分钟”。",
-  traditional: "您希望怎樣修改？可輸入「固定餐廳」或「再待30分鐘」。",
-};
-const placeQuestions = {
-  ko: "장소의 정확한 이름이나 출구를 알려주시겠어요?",
-  en: "Which exact place or exit did you mean?",
-  ja: "正確な場所の名前か出口を教えてください。",
-  simplified: "请确认具体的地点名称或出口。",
-  traditional: "請確認具體的地點名稱或出口。",
-};
-function clarify(locale: LanguageLocale, messages = questions): Interpretation {
-  const key =
-    locale === "zh-Hant" || locale === "zh-TW"
-      ? "traditional"
-      : locale === "zh-Hans" || locale === "zh-CN"
-        ? "simplified"
-        : locale;
-  return { kind: "clarification", question: messages[key] };
-}
+import { clarify, changeQuestions, deadlineQuestions, exampleQuestions, placeQuestions } from "../lib/clarification";
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -145,7 +102,7 @@ const interpretationInstruction = [
   "Use only supplied place IDs. Dates are Seoul YYYY-MM-DD, minutes since local midnight, budget integer KRW.",
   "Equal start bounds mean exact time. After 9pm is a lower bound of 1260 with maxMinute null. Roll dates at midnight.",
   "For change mode return {kind:'change',change:{}} containing only explicitly requested extendMealMinutes, lockedPlaceIds, requireToilet, budgetWon or arriveBy (ISO Seoul offset).",
-  "If a required condition, place, unit or deadline is missing or ambiguous, return {kind:'clarification',question:string} with one specific question in the requested locale.",
+  "If a required condition, place, unit or deadline is missing or ambiguous, return {kind:'clarification',question:string,translations:object} with one specific question in the requested locale and translations of that same question keyed by ko, en, ja, zh-CN and zh-TW.",
 ].join(" ");
 
 function readChange(
@@ -321,20 +278,31 @@ export async function interpret(
     return local.kind === "error"
       ? clarify(context.locale, context.mode === "change" ? changeQuestions : exampleQuestions)
       : local;
+  // The model stays authoritative, but an outage or unusable output must not
+  // lose a request the offline parser already understood completely.
+  const fallback = local.kind === "error" ? question : local;
   try {
     const raw = await generate(interpretationInstruction, [
       { text: JSON.stringify({ text, ...context }) },
     ]);
-    if (!object(raw)) return question;
-    if (raw.kind === "clarification" && nonempty(raw.question))
-      return { kind: "clarification", question: raw.question };
+    if (!object(raw)) return fallback;
+    if (raw.kind === "clarification" && nonempty(raw.question)) {
+      const variants = raw.translations;
+      if (!object(variants)) return { kind: "clarification", question: raw.question };
+      const translations = Object.fromEntries(
+        ["ko", "en", "ja", "zh-CN", "zh-TW"]
+          .filter((code) => nonempty(variants[code]))
+          .map((code) => [code, variants[code]]),
+      );
+      return { kind: "clarification", question: raw.question, translations };
+    }
     const ids = new Set(context.places.map((place) => place.id));
     if (context.mode === "change") {
       const change =
         raw.kind === "change" &&
         object(raw.change) &&
         readChange(raw.change, ids);
-      return change ? { kind: "change", change } : question;
+      return change ? { kind: "change", change } : fallback;
     }
     const {
       originId,
@@ -374,7 +342,7 @@ export async function interpret(
       ) ||
       !(requireToilet === undefined || typeof requireToilet === "boolean")
     )
-      return question;
+      return fallback;
     const fold = (name: string) => name.normalize("NFKC").toLowerCase();
     const utterance = fold(text);
     for (const place of context.places.filter(
@@ -411,7 +379,9 @@ export async function interpret(
       requireToilet,
     };
   } catch {
-    return { kind: "error", original: text, retryable: true };
+    return local.kind === "error"
+      ? { kind: "error", original: text, retryable: true }
+      : local;
   }
 }
 
@@ -438,6 +408,7 @@ export async function translate(
 export async function transcribe(
   audio: Blob,
   locale: LanguageLocale,
+  recognize?: (encodedAudio: string) => Promise<unknown>,
 ): Promise<{ text: string }> {
   const mimeType = audio.type.split(";")[0].trim().toLowerCase();
   if (
@@ -456,7 +427,8 @@ export async function transcribe(
   ) {
     throw new RangeError("invalid_audio");
   }
-  const result = await generate(
+  const encodedAudio = Buffer.from(await audio.arrayBuffer()).toString("base64");
+  const result = recognize ? await recognize(encodedAudio) : await generate(
     "Transcribe the speech verbatim in its original language. Locale hint: " +
       locale +
       ". No translation. Silence or unintelligible audio yields empty text. Return JSON {text:string}.",
@@ -464,7 +436,7 @@ export async function transcribe(
       {
         inlineData: {
           mimeType,
-          data: Buffer.from(await audio.arrayBuffer()).toString("base64"),
+          data: encodedAudio,
         },
       },
     ],

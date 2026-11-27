@@ -7,6 +7,7 @@ const workerOrigin = `http://127.0.0.1:${workerPort}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  workers: 2,
   use: {
     ...devices["Pixel 7"],
     defaultBrowserType: "chromium",
@@ -19,16 +20,19 @@ export default defineConfig({
       url: workerOrigin + "/api/health",
       timeout: 120000,
       reuseExistingServer: !process.env.CI,
-      env: { PUBLIC_REALTIME_ORIGIN: workerOrigin },
+      env: {
+        PUBLIC_REALTIME_ORIGIN: workerOrigin,
+        CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false",
+      },
     },
     {
-      command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
+      command: `npm run build && npm run start -- --hostname 127.0.0.1 --port ${port}`,
       url: baseURL,
       timeout: 120000,
       reuseExistingServer: !process.env.CI,
       env: {
         CLOUDFLARE_API_ORIGIN: workerOrigin,
-        NIGHTMATE_NEXT_DIST: ".next-e2e",
+        NIGHTMATE_NEXT_DIST: `.next-e2e/${port}`,
       },
     },
   ],

@@ -1,9 +1,9 @@
 import type { SharedMeal } from "./room-messaging";
+import { checkVisit } from "../lib/visit-availability";
 import {
   DEMO_SNAPSHOT_ID,
   isSeoulTime,
   loadSnapshot,
-  openingWindow,
 } from "./seoul-data";
 
 export type Question =
@@ -203,8 +203,9 @@ export async function generateProposal(
   job: AssistanceJob,
 ): Promise<ProposalCard | null> {
   const { segment, previous } = job;
-  const snapshot = await loadSnapshot(DEMO_SNAPSHOT_ID);
-  const meals = snapshot.places.filter((p) => p.kind === "meal");
+  const snapshotId = segment.snapshotId ?? previous?.snapshotId ?? DEMO_SNAPSHOT_ID;
+  const snapshot = await loadSnapshot(snapshotId).catch(() => undefined);
+  const meals = snapshot?.places.filter((p) => p.kind === "meal") ?? [];
   const change = await interpretBatch(
     job,
     meals.map((p) => p.id),
@@ -236,29 +237,13 @@ export async function generateProposal(
   const costWon = place?.costWon ?? segment.costWon;
   const budgetWon = change.budgetWon ?? previous?.budgetWon ?? null;
   let question: Question | null = null;
-  const source = snapshot.sources.find((s) => s.id === place?.sourceId);
-  const order = place?.lastOrder;
-  const orderSource = snapshot.sources.find((s) => s.id === order?.sourceId);
-  if (
-    !place?.hours ||
-    place.costWon == null ||
-    !order?.value ||
-    order.status === "unverified" ||
-    !source ||
-    orderSource?.appliesOn !== source.appliesOn ||
-    duration <= 0 ||
-    !isSeoulTime(time)
-  )
+  if (!snapshot || !place || duration <= 0 || !isSeoulTime(time))
     question = "evidence";
   else {
-    const [open, close] = openingWindow(source.appliesOn, place.hours);
-    const [, last] = openingWindow(source.appliesOn, {
-      opens: place.hours.opens,
-      closes: order.value,
-    });
-    if (start < open || start >= close || start + duration > close)
-      question = "closed";
-    else if (start > last) question = "lastOrder";
+    const conflict = checkVisit(place, start, duration / 60_000, snapshot);
+    if (conflict === "missing-evidence") question = "evidence";
+    else if (conflict === "last-order") question = "lastOrder";
+    else if (conflict === "closed") question = "closed";
     else if (budgetWon !== null && costWon > budgetWon) question = "budget";
   }
   if (change.unclear) question = "clarify";
@@ -270,7 +255,7 @@ export async function generateProposal(
     costWon,
     budgetWon,
     lowerBound: change.lowerBound ?? previous?.lowerBound ?? false,
-    snapshotId: snapshot.id,
+    snapshotId,
     question,
     wish: change.wish ?? previous?.wish ?? "",
     previousTime: previous?.time ?? segment.startAt,

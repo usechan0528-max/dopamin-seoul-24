@@ -6,10 +6,19 @@ import { roomRoutes } from "./rooms";
 import { agreementRoutes } from "./agreement";
 import { connectRoom, issueTicket } from "./realtime";
 import { transcribeRequest } from "./transcribe";
+import { loadJamsilLastTrain } from "../src/services/jamsil-last-train";
+import { validDate } from "../src/services/seoul-data";
 export { RoomEvents } from "./realtime";
 
 async function dispatch(request: Request, env: Env) {
-  const path = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (path === "/api/transit/ttukseom-jamsil" && request.method === "GET") {
+    const date = url.searchParams.get("serviceDate");
+    if (!date || !validDate(date))
+      return Response.json({ code: "invalid_service_date" }, { status: 400 });
+    return Response.json(loadJamsilLastTrain(date));
+  }
   if (path === "/api/health" && request.method === "GET")
     return Response.json({ ok: true });
   const socket = /^\/api\/rooms\/([a-f0-9-]{36})\/socket$/.exec(path);
@@ -26,10 +35,9 @@ async function dispatch(request: Request, env: Env) {
   if (!user)
     return Response.json({ code: "authentication_required" }, { status: 401 });
   if (path === "/api/transcribe" && request.method === "POST")
-    return transcribeRequest(request, user, env.SPEECH_LIMIT);
+    return transcribeRequest(request, user, env.SPEECH_LIMIT, env.AI);
   if (socket && request.method === "POST")
-    return issueTicket(request, env, socket[1], user);
-  return (
+    return issueTicket(request, env, socket[1], user);  return (
     (await planRoutes(request, env, user)) ??
     (await feedbackRoutes(request, env, user)) ??
     (await roomRoutes(request, env, user)) ??

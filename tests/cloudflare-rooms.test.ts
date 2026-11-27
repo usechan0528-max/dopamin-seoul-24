@@ -35,7 +35,7 @@ function testDb(sql: DatabaseSync) {
   };
 }
 
-it("publishes only the selected meal; serializes approval, retries and revocation", async () => {
+it.each([undefined, "course-snapshot"])("publishes only the selected meal from snapshot %s; serializes approval, retries and revocation", async (snapshotId) => {
   const sql = new DatabaseSync(":memory:");
   try {
     sql.exec(
@@ -75,6 +75,7 @@ it("publishes only the selected meal; serializes approval, retries and revocatio
       plan,
       owner,
       JSON.stringify({
+        snapshotId,
         selected: { segments: [meal, { id: "walk", kind: "walk" }] },
       }),
     );
@@ -99,6 +100,7 @@ it("publishes only the selected meal; serializes approval, retries and revocatio
     ).toBe(listingId);
     const open = (await call(guest, "listings")).value[0];
     expect(open.segment).toEqual({
+      ...(snapshotId ? { snapshotId } : {}),
       id: "meal",
       kind: "meal",
       placeId: meal.to,

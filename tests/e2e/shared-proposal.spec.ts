@@ -51,6 +51,9 @@ test("Japanese and Traditional Chinese travelers revise and confirm the same mea
     await expect(pb).toContainText("1/2");
     await send("21:00以降");
     await expect(pa).toHaveAttribute("data-version", "2");
+    const staleVote = await contexts[1].request.post("/api/rooms/" + room + "/proposals/1/acceptances");
+    expect(staleVote.status()).toBe(409);
+    expect((await staleVote.json()).proposal.version).toBe(2);
     await b.reload();
     await b.getByRole("combobox").selectOption("zh-TW");
     await expect(pb.getByRole("heading")).toContainText("用餐提案");
@@ -67,12 +70,13 @@ test("Japanese and Traditional Chinese travelers revise and confirm the same mea
     expect(await aa.getAttribute("data-id")).toBe(
       await ba.getAttribute("data-id"),
     );
+    await expect(aa).toContainText("デモ食堂 A");
+    await expect(ba).toContainText("示範餐廳 A");
     for (const card of [aa, ba]) {
       await expect(card.locator("time")).toHaveAttribute(
         "datetime",
         "2026-11-27T21:00:00+09:00",
       );
-      await expect(card).toContainText("시연 식당 A");
     }
     await send("21:20以降");
     await expect(pa).toHaveAttribute("data-version", "3");

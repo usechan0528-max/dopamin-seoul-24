@@ -40,3 +40,26 @@ it("restores an anonymous identity with a private cookie and isolates a second d
   );
   expect(await sessionUser(start(), db)).toBeNull();
 });
+
+it.each(["http", "https"])("TC-SES-01/02/03/10: %s cookie issuance and restoration", async (protocol) => {
+  const url = protocol + "://nightmate.example/api/session";
+  const first = await openAnonymousSession(new Request(url, { method: "POST" }), db);
+  expect(first.status).toBe(200);
+  const { id } = await first.json();
+  expect(id).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  const cookie = first.headers.get("Set-Cookie")!;
+  const [session, ...attributes] = cookie.split("; ");
+  expect(session).toMatch(/^nm_session=[0-9a-f]{64}$/);
+  expect(attributes).toEqual([
+    "Path=/api", "HttpOnly", "SameSite=Lax", "Max-Age=31536000",
+    ...(protocol === "https" ? ["Secure"] : []),
+  ]);
+  const count = () => db.prepare("SELECT COUNT(*) AS n FROM sessions").first<number>("n");
+  const before = await count();
+  const restored = await openAnonymousSession(new Request(url, {
+    method: "POST", headers: { Cookie: "other=1; " + session + "; x=2" },
+  }), db);
+  expect(await restored.json()).toEqual({ id });
+  expect(restored.headers.has("Set-Cookie")).toBe(false);
+  expect(await count()).toBe(before);
+});

@@ -2,7 +2,7 @@
 export { ProposalPanel } from "./proposal-panel";
 export interface ProposalPanelProps {
   roomId: string;
-  locale: string;
+  locale: import("@/components/traveler/labels").Locale;
   messageSequence?: number;
   onEdit?: () => void; // focus the room's message composer
 }

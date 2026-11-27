@@ -45,7 +45,7 @@ export type LanguageFailure = {
 export type Interpretation =
   | InterpretedPlan
   | { kind: "change"; change: PlanChange }
-  | { kind: "clarification"; question: string }
+  | { kind: "clarification"; question: string; translations?: Partial<Record<LanguageLocale, string>> }
   | LanguageFailure;
 export type Translation =
   { kind: "translated"; original: string; text: string } | LanguageFailure;

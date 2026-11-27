@@ -1,3 +1,5 @@
+import { seongsuJamsil } from "../../data/seoul/published/seongsu-jamsil";
+import { loadJamsilLastTrain } from "../services/jamsil-last-train";
 import type {
   Candidate,
   Conflict,
@@ -9,6 +11,7 @@ import type {
 } from "../types/itinerary";
 import type { Place, Route, SeoulSnapshot } from "../types/seoul-data";
 import { isSeoulTime, openingWindow } from "../services/seoul-data";
+import { checkVisit } from "./visit-availability";
 
 const minute = 60_000;
 const boardingMinutes = 5;
@@ -19,34 +22,6 @@ function localTime(time: number) {
 }
 function validAmount(n: number | null | undefined): n is number {
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-}
-function checkVisit(
-  place: Place,
-  start: number,
-  duration: number,
-  snapshot: SeoulSnapshot,
-): Conflict | undefined {
-  if (!place.hours || !validAmount(place.costWon)) return "missing-evidence";
-  const source = snapshot.sources.find((s) => s.id === place.sourceId);
-  if (!source) return "missing-evidence";
-  const [opens, closes] = openingWindow(source.appliesOn, place.hours);
-  if (start < opens || start >= closes || start + duration * minute > closes)
-    return "closed";
-  if (place.kind === "meal") {
-    const order = place.lastOrder;
-    const orderSource = snapshot.sources.find((s) => s.id === order?.sourceId);
-    if (
-      !order?.value ||
-      order.status === "unverified" ||
-      orderSource?.appliesOn !== source.appliesOn
-    )
-      return "missing-evidence";
-    const [, lastOrder] = openingWindow(source.appliesOn, {
-      opens: place.hours.opens,
-      closes: order.value,
-    });
-    if (start > lastOrder) return "last-order";
-  }
 }
 
 function evaluate(
@@ -383,8 +358,25 @@ export function plan(
   request: PlanRequest,
   snapshot: SeoulSnapshot,
   signals?: FeedbackSignals,
+  operatingDate?: string,
 ): PlanResult {
-  return calculate(request, snapshot, undefined, {}, signals);
+  const result = calculate(request, snapshot, undefined, {}, signals);
+  if (!result.conflicts.includes("invalid-request") &&
+      snapshot.id === seongsuJamsil.id &&
+      request.startPlaceId === seongsuJamsil.startPlaceId &&
+      request.destinationId === seongsuJamsil.destinationId) {
+    const meal = snapshot.places.find(p => p.id === seongsuJamsil.stops[0].placeId);
+    const serviceDate = operatingDate ?? request.startAt.slice(0, 10);
+    const datedTime = (fact: Place["lastOrder"]) =>
+      fact && fact.status !== "unverified" &&
+      snapshot.sources.some(source => source.id === fact.sourceId && source.appliesOn === serviceDate)
+        ? fact.value : null;
+    return { ...result, publishedCourseId: seongsuJamsil.id, courseEvidence: {
+      lastOrder: datedTime(meal?.lastOrder), exitBy: datedTime(meal?.exitBy),
+      transit: loadJamsilLastTrain(serviceDate),
+    } };
+  }
+  return result;
 }
 export function revise(
   selected: Candidate,

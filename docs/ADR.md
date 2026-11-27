@@ -26,3 +26,5 @@
 2026년 11월 27일 결정. Next.js 웹은 Vercel에 배포하고, 서버 API·익명 세션·데이터 저장·실시간 동기화는 Cloudflare에서 운영한다. 이 결정은 운영 환경에 대한 ADR-002를 대체한다. 기존 Supabase 기반 구현과 Tinbase 시연 결과는 이관 전 비교 기준이다.
 
 이관 검증은 익명 사용자별 일정 복원과 접근 제어, 채팅 재접속 후 메시지 복구, 같은 제안 버전에 대한 두 사람의 원자적 수락을 포함한다. 웹과 백엔드를 연결한 환경에서 휴대폰·패드 시연을 다시 수행한다.
+
+2026-11-28 Cloudflare Worker의 음성 전사에는 Workers AI 바인딩과 Whisper large-v3-turbo를 사용한다. 브라우저 녹음의 언어를 지정하고 원문을 전사한다. 로컬 Worker에서 한국어 합성 음성 “서울에서 저녁을 먹고 싶어요.”가 같은 문자열로 반환되는 것을 확인했다. 운영 공급사 간 비교와 네 언어의 실제 기기 녹음 평가는 별도 검증 항목이다. [Cloudflare 모델 문서](https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/)

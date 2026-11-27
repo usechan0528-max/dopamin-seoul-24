@@ -84,6 +84,7 @@ describe("language input", () => {
         originId: "ss",
         destinationId: "js",
         budgetWon: 20000,
+        preferences: ["meal", "walk"],
         start: { minMinute: 1335, maxMinute: 1335 },
         arriveBy: { date: "2026-12-20", minute: 15 },
       });
@@ -130,7 +131,14 @@ describe("language input", () => {
         minMinute: 1260,
         maxMinute: null,
       });
+      expect(result).toMatchObject({
+        originId: "seongsu",
+        destinationId: "jamsil",
+        budgetWon: 20000,
+        arriveBy: { date: "2026-11-28", minute: 30 },
+      });
       const candidates = calculate(toPlanRequest(result), fixture).candidates;
+      expect(candidates.map((candidate) => candidate.id)).toEqual(["dinner", "stroll"]);
       expect(
         candidates.map((c) => [
           c.request.destinationId,
@@ -220,6 +228,33 @@ describe("language input", () => {
       kind: "error",
       original: "원문",
       retryable: true,
+    });
+  });
+  it.each(inputs)(
+    "falls back to the offline %s interpretation when the model is unavailable",
+    async (locale, text) => {
+      model({}).mockRejectedValue(new Error("offline"));
+      expect(await interpret(text, { ...context, locale })).toEqual(plan);
+    },
+  );
+  it("falls back to the offline interpretation when the model output is invalid", async () => {
+    model({ ...plan, destinationId: "invented" });
+    expect(await interpret(inputs[1][1], { ...context, locale: "en" })).toEqual(
+      plan,
+    );
+  });
+  it("falls back to an offline change when the model is unavailable", async () => {
+    model({}).mockRejectedValue(new Error("offline"));
+    expect(
+      await interpret("식당 고정. 식사 30분 연장", {
+        ...context,
+        locale: "ko",
+        mode: "change",
+        selectedMealId: "ss",
+      }),
+    ).toEqual({
+      kind: "change",
+      change: { lockedPlaceIds: ["ss"], extendMealMinutes: 30 },
     });
   });
   it("offers the editable example for unsupported free text without a provider", async () => {

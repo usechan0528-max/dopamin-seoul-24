@@ -1,5 +1,6 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { translate } from "../traveler/labels";
+import { useEffect, useSyncExternalStore } from "react";
 import type { Language } from "@/services/room-messaging";
 const locales = ["ko", "en", "ja", "zh-CN", "zh-TW"] as const;
 export type DisplayLocale = (typeof locales)[number];
@@ -17,6 +18,11 @@ function subscribe(callback: () => void) {
 }
 export function useCompanionLocale() {
   const locale = useSyncExternalStore(subscribe, current, () => "ko" as const);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = translate(locale, "brand");
+    document.querySelector('meta[name="description"]')?.setAttribute("content", translate(locale, "description"));
+  }, [locale]);
   function setLocale(next: Language) {
     localStorage.setItem("nightmate.locale", next);
     document.documentElement.lang = next;

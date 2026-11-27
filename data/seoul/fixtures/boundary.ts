@@ -20,6 +20,7 @@ function meal(id: string, name: string, costWon: number): Place {
     sourceId,
     hours: { opens: "18:00", closes: "01:00" },
     entrance: unknown,
+    exitBy: { value: "01:00", status: "scheduled", sourceId },
     mainRoad: unknown,
     lastOrder: { value: "23:00", status: "scheduled", sourceId },
   };

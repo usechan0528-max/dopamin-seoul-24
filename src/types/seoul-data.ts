@@ -26,6 +26,7 @@ export interface Place {
   hours?: Hours;
   costWon?: number | null;
   lastOrder?: Evidence;
+  exitBy?: Evidence;
   entrance?: Evidence;
   entrancePhoto?: Evidence;
   mainRoad?: Evidence;

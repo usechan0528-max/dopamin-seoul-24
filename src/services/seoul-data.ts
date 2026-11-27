@@ -1,5 +1,7 @@
 import { fixture } from "../../data/seoul/fixtures/boundary";
 import { publishedAreas } from "../../data/seoul/published/areas";
+import { courseSnapshot } from "../../data/seoul/published/seongsu-jamsil";
+import { brewerySeongsu } from "../../data/seoul/published/brewery-seongsu";
 import type { Hours, SeoulSnapshot } from "../types/seoul-data";
 
 export const DEMO_SNAPSHOT_ID = fixture.id;
@@ -84,6 +86,7 @@ export function normalizeSnapshot(input: SeoulSnapshot): SeoulSnapshot {
       place.entrancePhoto,
       place.mainRoad,
       place.lastOrder,
+      place.exitBy,
     ]) {
       if (fact)
         check(
@@ -99,6 +102,8 @@ export function normalizeSnapshot(input: SeoulSnapshot): SeoulSnapshot {
     }
     if (place.lastOrder?.value != null)
       check(clock.test(place.lastOrder.value), "order time");
+    if (place.exitBy?.value != null)
+      check(clock.test(place.exitBy.value), "exit time");
     if (place.kind === "stop") check(place.direction?.trim(), "stop direction");
     if (place.costWon != null)
       check(
@@ -162,7 +167,7 @@ export async function loadSnapshot(
   id: string,
   fetchSnapshot?: (id: string) => Promise<SeoulSnapshot>,
 ): Promise<SeoulSnapshot> {
-  const local = [publishedAreas, fixture].find(
+  const local = [publishedAreas, brewerySeongsu, courseSnapshot, fixture].find(
     (snapshot) => snapshot.id === id,
   );
   if (fetchSnapshot) {

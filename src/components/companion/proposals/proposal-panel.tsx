@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureAnonymousSession } from "@/lib/anonymous-session";
 import type { ProposalCard, Question } from "@/services/chat-assistance";
+import { placeName } from "@/lib/place-name";
 import type { ProposalPanelProps } from "./index";
 
 const labels = {
@@ -13,7 +14,7 @@ const labels = {
     "수락",
     "거절",
     "대화에서 수정",
-    "상대 수락 대기",
+    "내가 수락했어요. 동행의 응답을 기다려요.",
     "거절됨",
     "이후",
     "제안 시각",
@@ -153,10 +154,7 @@ export function ProposalPanel({
     [error, setError] = useState(false);
   const serial = useRef(0),
     writing = useRef(false);
-  const lang =
-    locale === "zh" && typeof navigator !== "undefined"
-      ? navigator.language
-      : locale;
+  const lang = locale;
   const words = locale.startsWith("zh")
     ? /Hant|TW|HK|MO/i.test(lang)
       ? labels.zhTW
@@ -248,7 +246,7 @@ export function ProposalPanel({
     return (
       <>
         <p>
-          <strong>{card.placeName ?? card.placeId}</strong> ·{" "}
+          <strong>{placeName(locale, card.placeId, card.placeName)}</strong> ·{" "}
           {new Intl.NumberFormat(lang, {
             style: "currency",
             currency: "KRW",
@@ -274,8 +272,7 @@ export function ProposalPanel({
     );
   }
   return (
-    <section lang={lang} aria-label={words[0]}>
-      <h2>{words[0]}</h2>
+    <section className="chat-assistance" lang={lang} aria-label={words[0]}>
       <label
         style={{ display: "flex", alignItems: "center", minHeight: 44, gap: 8 }}
       >
@@ -291,37 +288,39 @@ export function ProposalPanel({
       </label>
       {!state?.both && <p>{words[1]}</p>}
       {a && (
-        <article data-testid="agreement" data-id={a.id}>
+        <article className="meal-vote confirmed" data-testid="agreement" data-id={a.id}>
           <h3>
-            {words[3]} · {words[15]} {a.version}
+            <span className="vote-label">{words[3]} · {words[15]} {a.version}</span>{" "}
+            {clock(a.card.time)}
           </h3>
           {details(a.card)}
         </article>
       )}
       {p && p.version !== a?.version && (
-        <article data-testid="proposal" data-version={p.version}>
+        <article className="meal-vote" data-testid="proposal" data-version={p.version}>
           <h3>
-            {words[2]} · {clock(p.card.time)} · {words[15]} {p.version}
+            <span className="vote-label">{words[2]} · {words[15]} {p.version}</span>{" "}
+            {clock(p.card.time)}
           </h3>
           {details(p.card)}
           {p.rejected ? (
             <p>{words[8]}</p>
           ) : (
             <>
-              {p.votes > 0 && (
-                <p>
-                  {p.accepted
+              <p>
+                  {p.votes === 0
+                    ? ({ko: "아직 수락한 사람이 없어요.", en: "Neither person has accepted yet", ja: "二人とも確認待ち", "zh-CN": "双方待确认", "zh-TW": "雙方待確認"}[locale] ?? words[2])
+                    : p.accepted
                     ? words[7]
                     : ({
-                        ko: "상대 수락 · 내 확인 차례",
+                        ko: "동행이 수락했어요. 이제 내 차례예요.",
                         ja: "相手が承諾しました",
                         en: "Your companion accepted",
                         "zh-TW": "旅伴已接受",
                         "zh-CN": "旅伴已接受",
                       }[locale] ?? "✓")}{" "}
                   ({p.votes}/2)
-                </p>
-              )}
+              </p>
               <button
                 disabled={
                   busy ||
@@ -346,7 +345,7 @@ export function ProposalPanel({
               </button>
             </>
           )}
-          {onEdit && <button onClick={onEdit}>{words[6]}</button>}
+          {onEdit && <button className="edit-proposal" onClick={onEdit}>{words[6]}</button>}
         </article>
       )}
       <p aria-live="polite">

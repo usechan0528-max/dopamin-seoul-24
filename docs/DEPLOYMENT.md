@@ -11,7 +11,7 @@ Node.js 24 LTS와 npm으로 루트에서 `npm ci`를 실행한다. `npm run api:
 1. 대상 계정에 `npx wrangler login`으로 로그인한다. CI에서는 해당 계정의 Workers 배포와 D1 관리에 필요한 권한을 가진 토큰을 비밀 변수로 제공한다.
 2. 새 환경에 DB가 아직 없을 때만 `npx wrangler d1 create seoul-nightmate`로 DB를 만들고 출력된 `database_id`를 루트 wrangler.jsonc의 DB 바인딩에 추가한다. 이미 wrangler.jsonc에 등록된 DB는 같은 이름으로 다시 만들지 않고 해당 계정·ID를 확인한다.
 3. 대상 DB와 계정을 확인한 뒤 `npm run api:migrate:remote`를 실행한다. `npm run api:deploy`로 API와 방별 Durable Object를 배포한다. Worker의 공개 HTTPS 주소를 기록한다.
-4. 실제 음성 전사·모델 해석·번역을 사용할 때는 `npx wrangler secret put GEMINI_API_KEY`로 키를 입력하고 `NIGHTMATE_LANGUAGE_MODEL`에 사용할 모델 ID를 설정한다. 고정된 텍스트 시연에는 모델 키가 필요하지 않다.
+4. 음성 전사는 Worker의 Workers AI 바인딩을 사용한다. Gemini 기반 해석·번역을 사용할 때는 `npx wrangler secret put GEMINI_API_KEY`로 키를 입력하고 `NIGHTMATE_LANGUAGE_MODEL`에 사용할 모델 ID를 설정한다. 고정된 텍스트 시연에는 모델 키가 필요하지 않다.
 
 ## Vercel
 

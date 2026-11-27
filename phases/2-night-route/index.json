@@ -1,0 +1,30 @@
+{
+  "project": "서울 나이트메이트",
+  "phase": "2-night-route",
+  "steps": [
+    {
+      "step": 0,
+      "name": "venue-hours",
+      "status": "completed",
+      "summary": "서울브루어리 성수 매장 사본을 등록하고 일정 생성·연장에서 영업 구간, 주문 마감, 퇴점을 각각 검사한다. 토요일 22:15 실제 식사 가능 여부는 미확인이다."
+    },
+    {
+      "step": 1,
+      "name": "night-entrances",
+      "status": "completed",
+      "summary": "공개 코스에 5개 언어로 세 입구와 방향별 보행 근거를 표시한다. Vitest 8개, 린트·타입·빌드 통과. 화면 전체 디자인 게이트의 미해결 항목은 step1.md에 기록했다."
+    },
+    {
+      "step": 2,
+      "name": "last-train",
+      "status": "completed",
+      "summary": "뚝섬→잠실 동일 열차 대조와 날짜별 Worker 조회를 구현했다. 방문일 유효 자료가 없어 실제 막차는 미확인이다. 관련 테스트 24개, 린트·타입·빌드 통과."
+    },
+    {
+      "step": 3,
+      "name": "night-route-integration",
+      "status": "completed",
+      "summary": "성수~잠실 공개 코스의 영업·입구·방문일별 교통 근거, 저장 후 복원과 합성 자료의 30분 연장을 검증했다. 최종 브라우저 27/27 통과."
+    }
+  ]
+}

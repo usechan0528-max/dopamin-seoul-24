@@ -1,4 +1,5 @@
 import { planVisits, readFeedbackSignals } from "./feedback";
+import { seongsuJamsil } from "../data/seoul/published/seongsu-jamsil";
 import { plan, revise } from "../src/lib/itinerary-engine";
 import { isLanguageLocale } from "../src/types/language";
 import { interpret, toPlanRequest } from "../src/services/language-input";
@@ -114,8 +115,16 @@ async function save(
   const saved = await priorWrite(auth, requestId, id, base);
   if (saved) return response(saved);
   const latest = await restore(auth, target);
+  // The head did not move, so the preserve_completed_visits trigger ignored the
+  // append: the new state changes a segment the traveler already completed.
   return response(
-    { code: "version_conflict", currentVersion: latest.version },
+    {
+      code:
+        id && latest.version === base
+          ? "completed_segment_changed"
+          : "version_conflict",
+      currentVersion: latest.version,
+    },
     409,
   );
 }
@@ -184,7 +193,7 @@ async function handle(
     if (existing && !existing.selected) fail(409, "selection_required");
     const snapshotId =
       existing?.snapshotId ?? body.snapshotId ?? DEMO_SNAPSHOT_ID;
-    if (snapshotId !== DEMO_SNAPSHOT_ID && snapshotId !== PUBLISHED_SNAPSHOT_ID)
+    if (snapshotId !== DEMO_SNAPSHOT_ID && snapshotId !== PUBLISHED_SNAPSHOT_ID && snapshotId !== seongsuJamsil.id)
       fail(400, "unknown_snapshot");
     const snapshot = await loadSnapshot(snapshotId);
     const seoulDate =
@@ -222,6 +231,7 @@ async function handle(
           body.useFeedback === false
             ? undefined
             : await readFeedbackSignals(auth.db, auth.owner),
+          seoulDate,
         ),
         selected: null,
       };

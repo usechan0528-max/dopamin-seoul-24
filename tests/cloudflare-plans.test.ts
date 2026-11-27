@@ -128,15 +128,21 @@ describe("Cloudflare D1 private plans and visit feedback", () => {
     ).toEqual([]);
     const changed = race.find((r) => r.status === 200)!.data.result
       .candidates[0];
-    expect(
-      (
-        await call(path + "/selections", owner, {
-          requestId: crypto.randomUUID(),
-          baseVersion: 3,
-          candidateId: changed.id,
-        })
-      ).status,
-    ).toBe(409);
+    const reselected = await call<{ code: string; currentVersion: number }>(
+      path + "/selections",
+      owner,
+      {
+        requestId: crypto.randomUUID(),
+        baseVersion: 3,
+        candidateId: changed.id,
+      },
+    );
+    expect(reselected.status).toBe(409);
+    // A completed segment cannot change. This is not a stale version and a reload cannot fix it.
+    expect(reselected.data).toEqual({
+      code: "completed_segment_changed",
+      currentVersion: 3,
+    });
     expect(
       (await feedback(owner, { action: "delete" })).data.visit.rating,
     ).toBe(null);

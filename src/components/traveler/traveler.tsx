@@ -1,5 +1,7 @@
 "use client";
 
+import { displayQuestion, type QuestionTranslations } from "@/lib/clarification";
+import { useCompanionLocale } from "../companion/locale";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureAnonymousSession } from "@/lib/anonymous-session";
@@ -7,6 +9,8 @@ import type { PrivatePlan } from "@/types/private-plan";
 import type { SeoulSnapshot } from "@/types/seoul-data";
 import { PastVisits } from "./past-visits";
 import { SavedVisits } from "./visit-feedback";
+import { seongsuJamsil } from "../../../data/seoul/published/seongsu-jamsil";
+import { PublishedCourse } from "./published-course";
 import { CandidateCard } from "./candidate-card";
 import {
   languageNames,
@@ -19,6 +23,10 @@ import { VoiceInput } from "./voice-input";
 import styles from "./traveler.module.css";
 
 const storageKey = "nightmate.activePlan";
+
+function todayInSeoul() {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
+}
 
 const reviewedKey = "nightmate.visitedPlans";
 
@@ -50,6 +58,7 @@ async function request(path: string, body?: Record<string, unknown>) {
   if (!response.ok)
     throw Object.assign(new Error("Request failed"), {
       status: response.status,
+      code: typeof result?.code === "string" ? result.code : undefined,
     });
   return result;
 }
@@ -71,7 +80,7 @@ function uuid() {
 }
 
 export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
-  const [locale, setLocale] = useState<Locale>("ko");
+  const { language: locale, setLanguage: setLocale } = useCompanionLocale();
   const t = (key: Label) => translate(locale, key);
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
   const rememberVisit = useCallback((id: string) => {
@@ -88,17 +97,23 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
     setVisitedIds(next);
   }, []);
   const [useFeedback, setUseFeedback] = useState(true);
-  const [text, setText] = useState("");
-  const [revisionQuestion, setRevisionQuestion] = useState("");
-  const [date, setDate] = useState(snapshot.asOf);
+  const [draft, setText] = useState<string | null>("");
+  const text = draft ?? t("example");
+  type Question = { text: string; language: Locale; translations?: QuestionTranslations };
+  const [revisionQuestion, setRevisionQuestion] = useState<Question | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const [date, setDate] = useState(todayInSeoul);
   const [plan, setPlan] = useState<PrivatePlan | null>(null);
+  const matchesPublishedCourse = plan?.result.publishedCourseId === seongsuJamsil.id;
   const [showChoices, setShowChoices] = useState(false);
-  const [question, setQuestion] = useState("");
-  const [error, setError] = useState("");
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [error, setError] = useState<Label | "">("");
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(true);
   const [customChange, setCustomChange] = useState("");
   const [extended, setExtended] = useState(true);
+  const courseDialog = useRef<HTMLDialogElement>(null);
+  const [courseOpen, setCourseOpen] = useState(false);
   const original = useRef<HTMLTextAreaElement>(null);
   const pending = useRef<{ key: string; id: string } | null>(null);
   const [retry, setRetry] = useState<(() => void) | null>(null);
@@ -110,11 +125,6 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
     void Promise.resolve().then(() => {
       if (!live) return;
       setVisitedIds(readVisitedIds());
-      const language = localStorage.getItem("nightmate.locale") as Locale;
-      if (locales.includes(language)) {
-        setLocale(language);
-        document.documentElement.lang = language;
-      }
       const id = localStorage.getItem(storageKey);
       if (!id) return;
       setBusy(true);
@@ -125,9 +135,7 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
           if (!live) return;
           setPlan(data);
           if (conflict.current) {
-            setError(
-              translate(locales.includes(language) ? language : "ko", "stale"),
-            );
+            setError("stale");
             conflict.current = false;
           }
           setShowChoices(
@@ -143,17 +151,10 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
             localStorage.removeItem(storageKey + ".preview");
             setPlan(null);
             setShowChoices(false);
-            setError(
-              translate(
-                locales.includes(language) ? language : "ko",
-                "missing",
-              ),
-            );
+            setError("missing");
             return;
           }
-          setError(
-            translate(locales.includes(language) ? language : "ko", "error"),
-          );
+          setError("error");
           setRetry(() => () => setRestoreAttempt((n) => n + 1));
         })
         .finally(() => {
@@ -182,15 +183,16 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
       });
       pending.current = null;
       if (data.kind === "clarification") {
-        if (path.endsWith("/revisions")) setRevisionQuestion(data.question);
+        const prompt = { text: data.question, language: body.locale as Locale, translations: data.translations };
+        if (path.endsWith("/revisions")) setRevisionQuestion(prompt);
         else {
-          setQuestion(data.question);
+          setQuestion(prompt);
           original.current?.focus();
         }
         return;
       }
-      setRevisionQuestion("");
-      setQuestion("");
+      setRevisionQuestion(null);
+      setQuestion(null);
       setPlan(data);
       localStorage.setItem(storageKey, data.id);
       localStorage.setItem(
@@ -199,11 +201,17 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
       );
       setShowChoices(choices);
     } catch (e) {
+      if ((e as { code?: string }).code === "completed_segment_changed") {
+        // Retrying or reloading cannot succeed; the same request is refused again.
+        pending.current = null;
+        setError("completedLocked");
+        return;
+      }
       if ((e as { status?: number }).status === 409 && plan) {
         conflict.current = true;
         setRestoreAttempt((n) => n + 1);
       } else setRetry(() => () => void submit(path, body, choices));
-      setError(t("error"));
+      setError("error");
     } finally {
       setBusy(false);
     }
@@ -231,19 +239,15 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
     <main className={styles.shell}>
       <div className={styles.wrap}>
         <header className={styles.header}>
-          <span className={styles.brand}>서울 나이트메이트</span>
+          <span className={styles.brand}>{t("brand")}</span>
           <Link className={styles.nav} href="/rooms">
             {t("rooms")}
           </Link>
           <select
-            aria-label="Language"
+            id="display-language"
+            aria-label={t("language")}
             value={locale}
-            onChange={(e) => {
-              const next = e.target.value as Locale;
-              setLocale(next);
-              document.documentElement.lang = next;
-              localStorage.setItem("nightmate.locale", next);
-            }}
+            onChange={(e) => setLocale(e.target.value as Locale)}
           >
             {locales.map((code, i) => (
               <option key={code} value={code}>
@@ -260,73 +264,108 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
               e.preventDefault();
               void submit(
                 "/api/plans",
-                { text: text.trim(), locale, seoulDate: date, useFeedback },
+                {
+                  text: text.trim(),
+                  locale,
+                  seoulDate: date,
+                  useFeedback,
+                  snapshotId: demoMode ? snapshot.id : seongsuJamsil.id,
+                },
                 true,
               );
             }}
           >
-            <label htmlFor="trip-date">{t("date")}</label>
-            <input
-              type="date"
-              id="trip-date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-            <label htmlFor="trip-text">{t("request")}</label>
-            <textarea
-              ref={original}
-              id="trip-text"
-              required
-              value={text}
-              placeholder={t("placeholder")}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <label className={styles.feedbackToggle}>
-              <input
-                type="checkbox"
-                checked={useFeedback}
-                onChange={(event) => setUseFeedback(event.target.checked)}
+            <div className={styles.composer}>
+              <label htmlFor="trip-text">{t("request")}</label>
+              <textarea
+                ref={original}
+                id="trip-text"
+                required
+                value={text}
+                placeholder={t("placeholder")}
+                onChange={(e) => setText(e.target.value)}
               />
+              <div className={styles.inputTools}>
+                <VoiceInput
+                  locale={locale}
+                  disabled={busy}
+                  onError={(key) => {
+                    setRetry(null);
+                    setError(key);
+                  }}
+                  onText={(value) => {
+                    setText((old) => [old ?? t("example"), value].filter(Boolean).join(" "));
+                    original.current?.focus();
+                  }}
+                />
+                <button type="button" aria-haspopup="dialog" onClick={() => {
+                  setCourseOpen(true);
+                  courseDialog.current?.showModal();
+                }}>
+                  {t("recommendedCourse")}
+                </button>
+              </div>
+            </div>
+            <div className={styles.dateRow}>
+              <label htmlFor="trip-date">{t("date")}</label>
+              <input
+                type="date"
+                id="trip-date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+            {demoMode && (
+              <div>
+                <p>{t("demoSource")}</p>
+                <button type="button" onClick={() => {
+                  setDemoMode(false);
+                  setDate(todayInSeoul());
+                }}>{t("realCourseSearch")}</button>
+              </div>
+            )}
+            <label className={styles.feedbackToggle}>
               {t("useFeedback")}
+              <span className={styles.switchControl}>
+                <span aria-hidden="true">{useFeedback ? "ON" : "OFF"}</span>
+                <input type="checkbox" role="switch" checked={useFeedback}
+                  onChange={(event) => setUseFeedback(event.target.checked)} />
+              </span>
             </label>
             {question && (
               <p role="status">
-                <strong>{t("question")}</strong> · {question}
+                <strong>{t("question")}</strong> · {displayQuestion(question.text, question.language, locale, question.translations)}
               </p>
             )}
-            <div className={styles.actions}>
-              <VoiceInput
-                locale={locale}
-                disabled={busy}
-                onError={setError}
-                onText={(value) => {
-                  setText((old) => [old, value].filter(Boolean).join(" "));
-                  original.current?.focus();
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setText(t("example"));
-                  setDate(snapshot.asOf);
-                  original.current?.focus();
-                }}
-              >
-                {t("sample")}
-              </button>
               <button
                 className={styles.primary}
                 disabled={busy || !text.trim()}
               >
                 {t(busy ? "loading" : "submit")}
               </button>
-            </div>
           </form>
+          <dialog ref={courseDialog} className={styles.courseDialog}
+            aria-labelledby="course-dialog-title" onClose={() => setCourseOpen(false)}>
+            <div className={styles.dialogHeader}>
+                <h2 id="course-dialog-title">{t("recommendedCourse")}</h2>
+                <button type="button" onClick={() => courseDialog.current?.close()}>{t("closeCourse")}</button>
+            </div>
+            {courseOpen && <div className={styles.dialogBody}>
+              <PublishedCourse locale={locale} expanded />
+              <button type="button" onClick={() => {
+                courseDialog.current?.close();
+                setDemoMode(true);
+                setText(null);
+                setDate(snapshot.asOf);
+                original.current?.focus();
+              }}>{t("sample")}</button>
+            </div>}
+          </dialog>
         </section>
         {error && (
           <div role="alert" className={styles.alert}>
-            {error}{" "}
+            {t(error)}{" "}
             {retry && (
               <button disabled={busy} onClick={retry}>
                 {t("retry")}
@@ -373,7 +412,7 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
                       {t("extend")}
                     </label>
                     {revisionQuestion && (
-                      <p role="status">{revisionQuestion}</p>
+                      <p role="status">{displayQuestion(revisionQuestion.text, revisionQuestion.language, locale, revisionQuestion.translations)}</p>
                     )}
                     <label>
                       {t("revision")}{" "}
@@ -409,8 +448,9 @@ export function Traveler({ snapshot }: { snapshot: SeoulSnapshot }) {
         )}
         {plan && showChoices && (
           <section className={styles.section} aria-live="polite">
-            <h2>{t(selected ? "after" : "compare")}</h2>
-            {!plan.result.candidates.length && (
+            {!matchesPublishedCourse && <h2>{t(selected ? "after" : "compare")}</h2>}
+            {matchesPublishedCourse && <PublishedCourse locale={locale} request={plan.request} evidence={plan.result.courseEvidence} />}
+            {!plan.result.candidates.length && !matchesPublishedCourse && (
               <div className={styles.panel}>
                 <h3>{t("empty")}</h3>
                 <p>

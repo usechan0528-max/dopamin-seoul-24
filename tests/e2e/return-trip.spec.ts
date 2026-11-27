@@ -9,6 +9,8 @@ test("a private review reorders the next trip through the Worker and D1", async 
   const t = (key: Parameters<typeof translate>[1]) => translate("ko", key);
   const late = t("example").replace("22:15", "22:50");
   async function search(target: Page, text: string) {
+    await target.getByRole("button", { name: t("recommendedCourse") }).click();
+    await target.getByRole("button", { name: t("sample") }).click();
     await target.getByLabel(t("request"), { exact: true }).fill(text);
     const created = target.waitForResponse(
       (response) =>
@@ -50,7 +52,7 @@ test("a private review reorders the next trip through the Worker and D1", async 
   await search(page, late);
   await expect(firstCard(page).getByRole("heading")).toHaveText("시연 식당 B");
   await expect(firstCard(page).getByText(/지난번 산책을 좋아해/)).toBeVisible();
-  await page.getByRole("checkbox", { name: "내 후기를 추천에 반영" }).uncheck();
+  await page.getByRole("switch", { name: "후기 기반 알고리즘" }).uncheck();
   await search(page, late);
   await expect(firstCard(page).getByRole("heading")).toHaveText("시연 식당 A");
 
@@ -69,7 +71,7 @@ test("a private review reorders the next trip through the Worker and D1", async 
     await stranger.close();
   }
 
-  await page.getByRole("checkbox", { name: "내 후기를 추천에 반영" }).check();
+  await page.getByRole("switch", { name: "후기 기반 알고리즘" }).check();
   await search(page, "22시 이후 성수 출발, 식사 2만원, 다음날 00:15까지 잠실");
   await expect(firstCard(page).getByRole("heading")).toHaveText("시연 식당 A");
 

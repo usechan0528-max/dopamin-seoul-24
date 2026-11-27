@@ -1,4 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { fixture, request } from "../../data/seoul/fixtures/boundary";
+import { plan } from "@/lib/itinerary-engine";
+import * as seoulData from "@/services/seoul-data";
 import {
   generateProposal,
   type AssistanceJob,
@@ -36,6 +39,35 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
+it.each([
+  ["22:15", "22:45", null, null],
+  ["22:14", "22:45", "last-order", "lastOrder"],
+  ["22:15", "22:44", "closed", "closed"],
+  [null, "22:45", "missing-evidence", "evidence"],
+  ["22:15", null, "missing-evidence", "evidence"],
+] as const)("checks a 22:15–22:45 meal in both paths with cutoffs %s / %s", async (order, exit, conflict, question) => {
+  const snapshot = structuredClone(fixture);
+  snapshot.id = "shared-meal-visit-test";
+  snapshot.routes = [snapshot.routes[0]];
+  const meal = snapshot.places.find(p => p.id === snapshot.routes[0].mealId)!;
+  meal.lastOrder!.value = order;
+  meal.exitBy!.value = exit;
+  const load = vi.spyOn(seoulData, "loadSnapshot").mockResolvedValue(snapshot);
+
+  const result = plan({ ...request, startAt: "2026-11-27T22:10:00+09:00" }, snapshot);
+  expect(result.conflicts).toEqual(conflict ? [conflict] : []);
+  expect(result.candidates).toHaveLength(conflict ? 0 : 1);
+  const proposal = batch("22:15");
+  proposal.segment = { ...proposal.segment, snapshotId: snapshot.id };
+  const card = await generateProposal(proposal);
+  expect(load).toHaveBeenCalledWith(snapshot.id);
+  expect(card).toMatchObject({
+    placeId: meal.id,
+    time: "2026-11-27T22:15:00+09:00",
+    endAt: "2026-11-27T22:45:00+09:00",
+    question,
+  });
+});
 it("greetings and ordinary chat preserve an existing acceptance", async () => {
   vi.stubEnv("GEMINI_API_KEY", "");
   const previous = await generateProposal(batch("after 20:40"));
@@ -43,6 +75,14 @@ it("greetings and ordinary chat preserve an existing acceptance", async () => {
   for (const text of ["hello", "on my way", "after 20:40"]) {
     expect(await generateProposal({ ...batch(text), previous })).toBeNull();
   }
+});
+it("asks for evidence when the shared snapshot is unavailable", async () => {
+  const proposal = batch("22:15");
+  proposal.segment = { ...proposal.segment, snapshotId: "unavailable-snapshot" };
+  expect(await generateProposal(proposal)).toMatchObject({
+    snapshotId: "unavailable-snapshot",
+    question: "evidence",
+  });
 });
 it("rechecks last orders and retains the proposed time separately from a lower bound", async () => {
   const previous = await generateProposal(batch("20:40 이후"));

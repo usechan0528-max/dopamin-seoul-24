@@ -92,8 +92,9 @@ async function publish(db: Db, user: string, body: Body) {
     db
       .prepare(
         `INSERT INTO companion_listings(id,owner_id,request_id,source_plan_id,shared_segment,language,deadline)
-      SELECT ?5,?1,?2,?3,json_object('id',?4,'kind','meal','placeId',s.value->>'$.to',
-        'startAt',s.value->>'$.startAt','endAt',s.value->>'$.endAt','costWon',s.value->>'$.costWon'),?6,?7
+      SELECT ?5,?1,?2,?3,json_patch(json_object('id',?4,'kind','meal','placeId',s.value->>'$.to',
+        'startAt',s.value->>'$.startAt','endAt',s.value->>'$.endAt','costWon',s.value->>'$.costWon'),
+        json_object('snapshotId',p.state->>'$.snapshotId')),?6,?7
       FROM private_plans p,json_each(p.state,'$.selected.segments') s
       WHERE p.id=?3 AND p.owner_id=?1 AND s.value->>'$.kind'='meal' AND s.value->>'$.id'=?4 AND ?7>${now}
         AND NOT EXISTS(SELECT 1 FROM companion_listings WHERE ${live}) LIMIT 1`,

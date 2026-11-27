@@ -1,4 +1,5 @@
 "use client";
+import { placeName } from "@/lib/place-name";
 import { useCompanionLocale } from "./locale";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -201,7 +202,7 @@ export function Room({
       <Link href="/rooms">{t("동행 목록으로")}</Link>
       <h1>
         {meal
-          ? (names[meal.placeId] ?? meal.placeId) + " · " + t("식사")
+          ? (placeName(language, meal.placeId, names[meal.placeId])) + " · " + t("식사")
           : t("동행 방")}
       </h1>
       {closed ? (
@@ -212,18 +213,12 @@ export function Room({
             <p>
               {seoulTime(meal.startAt, language)} –{" "}
               {seoulTime(meal.endAt, language)} ·{" "}
-              {meal.costWon.toLocaleString()} {t("원")}
+              {meal.costWon.toLocaleString(language)} {t("원")}
             </p>
           )}
           <p role="status">{t(status)}</p>
           {meal && (
             <>
-              <ProposalPanel
-                roomId={id}
-                locale={language}
-                messageSequence={messages.at(-1)?.seq ?? 0}
-                onEdit={() => composer.current?.focus()}
-              />
               <section>
                 <h2>{t("대화")}</h2>
                 <label>
@@ -239,12 +234,12 @@ export function Room({
                     ))}
                   </select>
                 </label>
-                <ol aria-live="polite">
+                <ol className="messages" aria-live="polite">
                   {messages.map((m) => (
-                    <li key={m.id}>
+                    <li key={m.id} data-own={m.sender_id === user}>
                       <strong>
                         {t(m.sender_id === user ? "나" : "동행")} ·{" "}
-                        {languageNames[m.language] ?? m.language}
+                        {new Intl.DisplayNames([language], { type: "language" }).of(m.language)}
                       </strong>
                       <p lang={m.language}>{m.original}</p>
                       {m.language !== language &&
@@ -258,6 +253,12 @@ export function Room({
                     </li>
                   ))}
                 </ol>
+                <ProposalPanel
+                  roomId={id}
+                  locale={language}
+                  messageSequence={messages.at(-1)?.seq ?? 0}
+                  onEdit={() => composer.current?.focus()}
+                />
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

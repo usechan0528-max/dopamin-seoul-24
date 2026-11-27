@@ -61,6 +61,12 @@ export type Conflict =
   | "locked"
   | "snapshot";
 export interface PlanResult {
+  publishedCourseId?: string;
+  courseEvidence?: {
+    lastOrder: string | null;
+    exitBy: string | null;
+    transit: ReturnType<typeof import("../services/jamsil-last-train").loadJamsilLastTrain>;
+  };
   candidates: Candidate[];
   conflicts: Conflict[];
 }

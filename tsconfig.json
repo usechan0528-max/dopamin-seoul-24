@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
@@ -18,7 +22,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     },
     "allowJs": true
   },
@@ -31,7 +37,41 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-e2e/types/**/*.ts",
-    ".next-e2e/dev/types/**/*.ts"
+    ".next-e2e/dev/types/**/*.ts",
+    ".next-e2e/3119/types/**/*.ts",
+    ".next-e2e/3119/dev/types/**/*.ts",
+    ".next-e2e/3167/types/**/*.ts",
+    ".next-e2e/3167/dev/types/**/*.ts",
+    ".next-e2e/3168/types/**/*.ts",
+    ".next-e2e/3168/dev/types/**/*.ts",
+    ".next-e2e/3169/types/**/*.ts",
+    ".next-e2e/3169/dev/types/**/*.ts",
+    ".next-e2e/3174/types/**/*.ts",
+    ".next-e2e/3174/dev/types/**/*.ts",
+    ".next-e2e/3177/types/**/*.ts",
+    ".next-e2e/3177/dev/types/**/*.ts",
+    ".next-e2e/3170/types/**/*.ts",
+    ".next-e2e/3170/dev/types/**/*.ts",
+    ".next-e2e/3227/types/**/*.ts",
+    ".next-e2e/3227/dev/types/**/*.ts",
+    ".next-e2e/3157/types/**/*.ts",
+    ".next-e2e/3157/dev/types/**/*.ts",
+    ".next-e2e/3184/types/**/*.ts",
+    ".next-e2e/3184/dev/types/**/*.ts",
+    ".next-e2e/personas/types/**/*.ts",
+    ".next-e2e/personas/dev/types/**/*.ts",
+    ".next-e2e/3171/types/**/*.ts",
+    ".next-e2e/3171/dev/types/**/*.ts",
+    ".next-e2e/3129/types/**/*.ts",
+    ".next-e2e/3129/dev/types/**/*.ts",
+    ".next-e2e/kakao-local/types/**/*.ts",
+    ".next-e2e/kakao-local/dev/types/**/*.ts",
+    ".next-e2e/3185/types/**/*.ts",
+    ".next-e2e/3185/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next-e2e", ".next/dev/types/app"]
+  "exclude": [
+    "node_modules",
+    ".next-e2e",
+    ".next/dev/types/app"
+  ]
 }

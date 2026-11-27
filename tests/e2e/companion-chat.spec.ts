@@ -62,6 +62,10 @@ test("publishes only dinner, approves a second traveler and restores chat after 
       if (new URL(socket.url()).pathname.endsWith("/socket"))
         subscriptions.push(socket.url());
     });
+    await outsider.goto("/rooms");
+    await expect(outsider.getByRole("heading", { name: "식사 동행" })).toBeVisible();
+    const publicListings = await (await contexts[2].request.get("/api/listings")).json();
+    expect(JSON.stringify(publicListings)).not.toContain(listingId);
     await outsider.goto(a.url());
     await expect(outsider.getByText("대화가 종료됐어요.")).toBeVisible();
     expect(subscriptions).toHaveLength(0);
@@ -91,6 +95,7 @@ test("publishes only dinner, approves a second traveler and restores chat after 
     ]);
     const snapshot = await restored.json();
     expect(snapshot.room.shared_segment).toEqual({
+      snapshotId: candidates[0].snapshotId,
       id: meal.id,
       kind: "meal",
       placeId: meal.to,

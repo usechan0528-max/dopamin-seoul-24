@@ -14,7 +14,8 @@
     "api:test-server": "wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && wrangler dev --persist-to .wrangler/e2e",
     "api:check": "wrangler deploy --dry-run",
     "api:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "api:deploy": "wrangler deploy"
+    "api:deploy": "wrangler deploy",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -29,10 +30,12 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "embedded-postgres": "18.7.0-beta.19",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "kakao.maps.d.ts": "^0.1.40",
     "miniflare": "4.20260730.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12",

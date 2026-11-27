@@ -1,6 +1,6 @@
 import { ensureAnonymousSession } from "@/lib/anonymous-session";
 import { useEffect, useRef, useState } from "react";
-import { translate as t, type Locale } from "./labels";
+import { translate as t, type Locale, type Label } from "./labels";
 
 export function VoiceInput({
   locale,
@@ -10,7 +10,7 @@ export function VoiceInput({
 }: {
   locale: Locale;
   onText: (text: string) => void;
-  onError: (message: string) => void;
+  onError: (message: Label | "") => void;
   disabled: boolean;
 }) {
   const [stage, setStage] = useState<
@@ -71,7 +71,7 @@ export function VoiceInput({
           if (mounted.current) onText(data.text);
         } catch {
           if (mounted.current)
-            onError(t(locale, "error") + " " + t(locale, "retry"));
+            onError("transcriptionError");
         } finally {
           if (mounted.current) setStage("idle");
         }
@@ -81,14 +81,19 @@ export function VoiceInput({
     } catch {
       stream?.getTracks().forEach((track) => track.stop());
       if (mounted.current) {
-        onError(t(locale, "denied"));
+        onError("denied");
         setStage("idle");
       }
     }
   }
 
+  const recording = stage === "recording";
+  const action = t(locale, recording ? "stop" : stage === "idle" ? "voice" : "loading");
   return (
     <button
+      aria-label={action}
+      title={action}
+      data-recording={recording}
       type="button"
       disabled={
         stage === "starting" ||
@@ -99,10 +104,13 @@ export function VoiceInput({
         stage === "recording" ? recorder.current?.stop() : void start()
       }
     >
-      {t(
-        locale,
-        stage === "recording" ? "stop" : stage === "idle" ? "voice" : "loading",
-      )}
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        {recording ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <>
+          <rect x="9" y="2.5" width="6" height="12" rx="3" />
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3 0h6" />
+        </>}
+      </svg>
     </button>
   );
 }

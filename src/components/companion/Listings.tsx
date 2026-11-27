@@ -1,4 +1,5 @@
 "use client";
+import { placeName } from "@/lib/place-name";
 import { useCompanionLocale } from "./locale";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -124,15 +125,15 @@ export function Listings({
       {rows.map((row) => (
         <section key={row.id} data-listing-id={row.id}>
           <h2>
-            {names[row.segment.placeId] ?? row.segment.placeId} · {t("식사")}
+            {placeName(language, row.segment.placeId, names[row.segment.placeId])} · {t("식사")}
           </h2>
           <p>
             {seoulTime(row.segment.startAt, language)} –{" "}
             {seoulTime(row.segment.endAt, language)}
           </p>
           <p>
-            {row.segment.costWon.toLocaleString()} {t("원")} ·{" "}
-            {languageNames[row.language] ?? row.language}
+            {row.segment.costWon.toLocaleString(language)} {t("원")} ·{" "}
+            {new Intl.DisplayNames([language], { type: "language" }).of(row.language)}
           </p>
           <p>
             {row.status === "open"

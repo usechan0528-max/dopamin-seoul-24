@@ -1,4 +1,4 @@
-import type { RateLimit } from "@cloudflare/workers-types";
+import type { Ai, RateLimit } from "@cloudflare/workers-types";
 import { transcribe } from "../src/services/language-input";
 import { isLanguageLocale } from "../src/types/language";
 const multipartLimit = 8 * 1024 * 1024 + 65536;
@@ -6,6 +6,7 @@ export async function transcribeRequest(
   request: Request,
   userId: string,
   limiter: RateLimit,
+  ai: Ai,
 ): Promise<Response> {
   const invalid = () =>
     Response.json(
@@ -53,7 +54,15 @@ export async function transcribeRequest(
       { status: 429, headers: { "Retry-After": "60" } },
     );
   try {
-    return Response.json(await transcribe(audio, locale), {
+    const transcript = await transcribe(audio, locale, (encodedAudio) =>
+      ai.run("@cf/openai/whisper-large-v3-turbo", {
+        audio: encodedAudio,
+        language: locale.split("-")[0],
+        task: "transcribe",
+        vad_filter: true,
+      }),
+    );
+    return Response.json(transcript, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

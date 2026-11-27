@@ -25,8 +25,7 @@ beforeAll(async () => {
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: ["DB"],
-    durableObjects: { ROOMS: { className: "RoomEvents", useSQLite: true } },
-  });
+    durableObjects: { ROOMS: { className: "RoomEvents", useSQLite: true } },  });
   base = await worker.ready;
   const db = await worker.getD1Database("DB");
   for (const file of (await readdir("worker/migrations"))
@@ -197,14 +196,21 @@ it("opens a one-use room socket, notifies a peer and revokes access on block", a
     await event(socket, "open");
     expect(socket.protocol).toBe("nightmate");
     expect((await rejectedTicket(ticket)).status).toBe(403);
-    const next = event(socket, "message");
+    const senderTicket = await (await call(a, "socket", "POST")).json();
+    const senderSocket = new WebSocket(senderTicket.url, ["nightmate", senderTicket.ticket]);
+    await event(senderSocket, "open");
+    const next = Promise.all([event(socket, "message"), event(senderSocket, "message")]);
     const sent = await call(a, "messages", "POST", {
       original: "21:00",
       language: "en",
       requestId: randomUUID(),
     });
     expect(sent.status).toBe(200);
-    expect((await next).data).toBe("changed");
+    try {
+      expect((await next).map(message => message.data)).toEqual(["changed", "changed"]);
+    } finally {
+      senderSocket.close();
+    }
     expect(
       (await (await call(b, "messages?after=0")).json()).messages,
     ).toHaveLength(1);

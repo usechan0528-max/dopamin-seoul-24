@@ -1,3 +1,4 @@
+import { placeName } from "@/lib/place-name";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { Candidate, Segment } from "@/types/itinerary";
@@ -76,7 +77,7 @@ export function CandidateCard({
         {t(locale, "depart")}
         <strong>{clock(candidate.latestDepartureAt, locale)}</strong>
       </p>
-      <h3>{restaurant?.name ?? t(locale, "meal")}</h3>
+      <h3>{restaurant ? placeName(locale, restaurant.id, restaurant.name) : t(locale, "meal")}</h3>
       {candidate.feedbackReason && (
         <p>
           {t(
@@ -126,7 +127,7 @@ export function CandidateCard({
               </strong>{" "}
               · {t(locale, segment.kind)}
               {" · "}
-              {place(segment.to)?.name ?? segment.to} (
+              {placeName(locale, segment.to, place(segment.to)?.name)} (
               {old && old.minutes !== segment.minutes && (
                 <>
                   <del>{old.minutes}</del> →{" "}
@@ -145,7 +146,7 @@ export function CandidateCard({
         </p>
         {evidence?.map((s) => (
           <p key={s.id}>
-            {s.reference} ·{" "}
+            {s.id === "boundary-spec" ? t(locale, "demoSource") : s.reference} ·{" "}
             <time dateTime={s.checkedAt}>{s.checkedAt.slice(0, 10)}</time>
           </p>
         ))}
@@ -163,7 +164,7 @@ export function CandidateCard({
                   width={480}
                   height={320}
                   src={restaurant.entrancePhoto.value}
-                  alt={restaurant.name + " · " + t(locale, "photo")}
+                  alt={placeName(locale, restaurant.id, restaurant.name) + " · " + t(locale, "photo")}
                 />
                 <time>
                   {source?.sources
@@ -201,10 +202,14 @@ export function CandidateCard({
               </a>
             )}
             <p>
-              {t(locale, "phrase")}
-              <br />
-              <strong lang="ko">식당 입구가 어디인가요?</strong>
+              {t(locale, "entranceQuestion")}
             </p>
+            {locale !== "ko" && (
+              <details>
+                <summary>{t(locale, "phrase")}</summary>
+                <strong lang="ko">{t("ko", "entranceQuestion")}</strong>
+              </details>
+            )}
           </>
         )}
       </details>

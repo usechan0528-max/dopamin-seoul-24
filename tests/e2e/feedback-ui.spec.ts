@@ -4,11 +4,11 @@ import { fixture } from "../../data/seoul/fixtures/boundary";
 import { plan } from "../../src/lib/itinerary-engine";
 
 const toggleLabels = [
-  "내 후기를 추천에 반영",
-  "Use my past reviews",
-  "自分のレビューを反映",
-  "参考我的评价",
-  "參考我的評價",
+  "후기 기반 알고리즘",
+  "Review-based recommendations",
+  "レビューに基づくおすすめ",
+  "基于评价的推荐",
+  "依評價推薦",
 ];
 
 test("traveler can choose whether to use past reviews in every language", async ({
@@ -22,8 +22,8 @@ test("traveler can choose whether to use past reviews in every language", async 
     "zh-CN",
     "zh-TW",
   ].entries()) {
-    await page.getByLabel("Language").selectOption(locale);
-    const toggle = page.getByRole("checkbox", { name: toggleLabels[index] });
+    await page.locator("select#display-language").selectOption(locale);
+    const toggle = page.getByRole("switch", { name: toggleLabels[index] });
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
     await expect(toggle).not.toBeChecked();
@@ -98,12 +98,12 @@ test("saved visits can be reviewed, edited and cleared on a phone", async ({
   let row = page.getByRole("listitem").filter({ hasText: "산책" }).first();
   await row.getByRole("button", { name: "방문 완료" }).click();
   for (const locale of locales) {
-    await page.getByLabel("Language").selectOption(locale);
+    await page.locator("select#display-language").selectOption(locale);
     await expect(page.getByLabel(translate(locale, "rating"))).toBeVisible();
     await expect(page.getByLabel(translate(locale, "reason"))).toBeVisible();
     await expect(page.getByLabel(translate(locale, "visitNote"))).toBeVisible();
   }
-  await page.getByLabel("Language").selectOption("ko");
+  await page.locator("select#display-language").selectOption("ko");
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -151,13 +151,14 @@ test("saved visits can be reviewed, edited and cleared on a phone", async ({
       },
     });
   });
-  await page.getByRole("button", { name: "예시 요청 사용" }).click();
+  await page.getByRole("button", { name: "추천 코스" }).click();
+  await page.getByRole("button", { name: "예시로 채우기" }).click();
   await page.getByRole("button", { name: "일정 찾기" }).click();
   for (const locale of locales) {
-    await page.getByLabel("Language").selectOption(locale);
+    await page.locator("select#display-language").selectOption(locale);
     await expect(page.getByText(translate(locale, "whyStroll"))).toBeVisible();
   }
-  await page.getByLabel("Language").selectOption("ko");
+  await page.locator("select#display-language").selectOption("ko");
   await page.getByText("지난 방문 일정", { exact: true }).click();
   row = page
     .locator("details[open]")

@@ -19,6 +19,7 @@ export interface RoomMessage {
 }
 
 export interface SharedMeal {
+  snapshotId?: string;
   id: string;
   kind: "meal";
   placeId: string;

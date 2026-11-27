@@ -2,8 +2,8 @@
   max-width: 42rem;
   margin: 0 auto;
   padding: clamp(1rem, 4vw, 2.5rem);
-  color: #17251d;
-  background: #f7f8f2;
+  color: #192335;
+  background: #fff;
   min-height: 100dvh;
   font-family: system-ui, sans-serif;
   overflow-wrap: anywhere;
@@ -19,7 +19,7 @@
   font-size: 1.3rem;
 }
 .companion section {
-  border-top: 1px solid #abb4a8;
+  border-top: 1px solid #d6dce7;
   padding: 1rem 0;
 }
 .companion p {
@@ -40,8 +40,8 @@
   align-items: center;
 }
 .companion button {
-  border: 1px solid #224937;
-  background: #224937;
+  border: 1px solid #2855cd;
+  background: #2855cd;
   color: white;
   border-radius: 5px;
   padding: 0.5rem 0.9rem;
@@ -49,14 +49,14 @@
   margin: 0.2rem 0.35rem 0.2rem 0;
 }
 .companion button:hover {
-  background: #133023;
+  background: #2044a6;
 }
 .companion button:disabled {
   opacity: 0.65;
   cursor: default;
 }
 .companion a {
-  color: #244e38;
+  color: #284ea7;
   font-weight: 650;
   text-underline-offset: 0.2em;
 }
@@ -69,14 +69,14 @@
 .companion select,
 .companion textarea {
   width: 100%;
-  border: 1px solid #758276;
+  border: 1px solid #929ead;
   border-radius: 4px;
   padding: 0.6rem;
   background: white;
-  color: #17251d;
+  color: #192335;
 }
 .companion :focus-visible {
-  outline: 3px solid #ad5700;
+  outline: 3px solid #2855cd;
   outline-offset: 2px;
 }
 .companion ol {
@@ -84,7 +84,7 @@
   list-style: none;
 }
 .companion li {
-  border-inline-start: 3px solid #7b9885;
+  border-inline-start: 3px solid #b3c5ea;
   margin: 0.8rem 0;
   padding: 0.2rem 0.8rem;
   white-space: pre-wrap;
@@ -96,3 +96,34 @@
   cursor: pointer;
   min-height: 44px;
 }
+
+.companion .messages { display: grid; gap: 0.55rem; }
+.messages li {
+  justify-self: start;
+  max-width: 84%;
+  margin: 0;
+  border: 0;
+  border-radius: 15px 15px 15px 3px;
+  padding: 0.6rem 0.9rem;
+  background: #f0f2f6;
+}
+.messages li[data-own="true"] {
+  justify-self: end;
+  border-radius: 15px 15px 3px 15px;
+  background: #e6edff;
+}
+.messages strong { font-size: 0.8rem; color: #485770; }
+.messages p { margin-block: 0.2rem; }
+.companion .chat-assistance { border: 0; }
+.meal-vote {
+  background: #f4f7ff;
+  border-radius: 14px;
+  margin-block: 1rem;
+  padding: 1rem 1.15rem;
+}
+.meal-vote.confirmed { background: #f1f4f7; }
+.meal-vote h3 { margin: 0 0 0.6rem; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.meal-vote .vote-label { display: block; font-size: 0.9rem; font-weight: 600; color: #485770; margin-bottom: 0.25rem; }
+.meal-vote button + button, .meal-vote .edit-proposal { background: transparent; color: #284ea7; border-color: transparent; }
+.meal-vote button + button:hover { background: #e3eafa; }
+.meal-vote time { font-weight: 700; font-variant-numeric: tabular-nums; }
